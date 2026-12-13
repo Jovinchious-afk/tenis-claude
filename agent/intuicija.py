@@ -280,7 +280,9 @@ def resolved_training_rows(raw: list) -> tuple:
     rows, dates = [], []
     for r in raw:
         cs = r.get("context_snapshot") or {}
-        if cs.get("is_davis_cup") or cs.get("analysis_failed"):
+        # 13.12.2026 20:43: uz zastavicu i razina ekipnog natjecanja (Davis Cup, United Cup...; korisnik 13.12.)
+        if (cs.get("is_davis_cup") or cs.get("analysis_failed")
+                or str(r.get("tournament_level") or "") == "Davis Cup"):
             continue
         w = r.get("actual_winner")
         if w not in (r.get("player1"), r.get("player2")):

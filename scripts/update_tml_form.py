@@ -26,6 +26,8 @@ import unicodedata
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from utils.helpers import TEAM_EVENT_KEYWORDS  # noqa: E402  (13.12.2026: ekipna natjecanja van)
 TML_DIR = os.path.join(ROOT, ".cache", "tml")
 TIJEK_DIR = os.path.join(ROOT, ".cache", "tml_tijek")
 OUT = os.path.join(ROOT, "config", "tml_forma_12m.json")
@@ -103,6 +105,11 @@ def build(paths: list, ref: _dt.date) -> dict:
                 except ValueError:
                     continue
                 if not (lo < d <= ref):
+                    continue
+                # 13.12.2026 20:43 (korisnikova odluka, revizija 13.12.): ekipna natjecanja (TML razina "D"
+                # = Davis Cup; United Cup po imenu) ne ulaze u formu 12 mj. koju koristi Nose.
+                if str(r.get("tourney_level") or "") == "D" or any(
+                        k in str(r.get("tourney_name") or "").lower() for k in TEAM_EVENT_KEYWORDS):
                     continue
                 key = (r.get("tourney_id"), r.get("winner_id"), r.get("loser_id"), r.get("round"))
                 if key in seen:          # turnir u tijeku kasnije dođe i u godišnju datoteku

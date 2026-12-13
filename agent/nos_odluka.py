@@ -38,6 +38,7 @@ import json
 import os
 
 from agent import nos_ploca as _np
+from utils.helpers import is_team_event
 
 VERSION = "nos-odluka-v1"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -202,6 +203,9 @@ def primjeri_iz_redaka(rows: list) -> list:
     out = []
     for r in rows or []:
         if str(r.get("elos") or "").lower() == "true" or r.get("prediction_correct") is None:
+            continue
+        # 13.12.2026 20:43 (korisnikova odluka): ekipna natjecanja (Davis Cup, United Cup...) ne uče nos.
+        if is_team_event(r.get("tournament"), r.get("tournament_level")):
             continue
         pick, p1 = r.get("predicted_winner"), r.get("player1")
         o_p, o_o = ((r.get("bookmaker_odds_p1"), r.get("bookmaker_odds_p2")) if pick == p1

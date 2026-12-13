@@ -57,9 +57,12 @@ def _is_main_tour(p) -> bool:
     low = level.lower()
     if any(kw in low for kw in ["challenger", "qualifying", "itf", "future"]):
         return False
-    # Davis Cup NAMJERNO prolazi ovdje (19.09.2026): zelimo ga vidjeti u analysis-only
-    # prikazu i pratiti kroz vrijeme. Na sam tiket ga pusta `_NON_TICKET_LEVELS` gore,
-    # koji ovisi o `DAVIS_CUP_ON_TICKETS`. Dvije razlicite kapije, namjerno odvojene.
+    # 13.12.2026 20:43 — ISTA POLITIKA KAO `run_daily` (pouka "dvije kapije, jedna politika"): sve što
+    # se nikad ne analizira (NEVER_ANALYZED_LEVELS, od danas i ekipna natjecanja: Davis Cup, United Cup
+    # ...) ne prolazi ni ovdje. Do danas je Davis Cup NAMJERNO prolazio (19.09.2026) da se vidi u
+    # analysis-only prikazu; korisnik ga je 13.12.2026 potpuno isključio.
+    if level in _NEVER:
+        return False
     #
     # OBRISANO 26.09.2026 17:04 — zastita koja je kvalifikacije prepoznavala iz RUNDE
     # (oznaka "Q1"/"Q2", ili "R128" izvan Grand Slama). Runda je od danas rucni unos

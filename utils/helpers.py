@@ -89,6 +89,27 @@ def safe_int(val, default: int = 0) -> int:
     except (TypeError, ValueError):
         return default
 
+
+# ---------------------------------------------------------------------------
+# EKIPNA NATJECANJA — POTPUNO IZVAN MODELA (13.12.2026 20:43, korisnikova odluka u zimskoj
+# reviziji: "Davis Cup želim u potpunosti izbaciti iz naših budućih analiza i modela" i
+# "United Cup isključi iz redovnog modela, predikcija i tiketa, kao i Davis Cup").
+# JEDAN popis imena za sve: razina "Davis Cup" u `data_fetcher._get_tournament_level`, stanje
+# susreta, analiza (NEVER_ANALYZED_LEVELS), učenje nosa i Intuicije, mjerenja i statistika.
+# Povijesni retci (11 Davis Cup analiza iz rujna 2026.) ostaju u bazi, samo se ne broje.
+# Revizija: revizije/2026-12-13/REVIZIJA_2026-12-13.md, točka 7; DESIGN_DOC P3.
+# ---------------------------------------------------------------------------
+TEAM_EVENT_KEYWORDS = ("davis cup", "billie jean king cup", "united cup", "atp cup", "laver cup")
+TEAM_EVENT_LEVEL = "Davis Cup"      # interna razina za SVA ekipna natjecanja (ime je povijesno)
+
+
+def is_team_event(tournament: str = "", level: str = "") -> bool:
+    """True za Davis Cup, United Cup, BJK Cup, ATP Cup i Laver Cup (po imenu ili po razini)."""
+    if str(level or "") == TEAM_EVENT_LEVEL:
+        return True
+    name = str(tournament or "").lower()
+    return any(k in name for k in TEAM_EVENT_KEYWORDS)
+
 # ---------------------------------------------------------------------------
 # PRIKAZ PICKA — dvije zastite dodane 29.08.2026 13:05
 #

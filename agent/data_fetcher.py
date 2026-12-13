@@ -16,7 +16,7 @@ import requests
 from bs4 import BeautifulSoup
 from typing import Optional
 from dotenv import load_dotenv
-from utils.helpers import format_date, safe_float, safe_int
+from utils.helpers import format_date, safe_float, safe_int, TEAM_EVENT_KEYWORDS
 
 load_dotenv()
 
@@ -350,6 +350,14 @@ def get_recent_form(player_id: str, n: int = 10) -> dict:
 
     wins, losses, result_matches = 0, 0, []
     pid_str = str(player_id)
+    # 13.12.2026 20:43 (korisnikova odluka, revizija 13.12.): ekipna natjecanja (Davis Cup, United Cup...,
+    # `tournament.rankId` 5 ili ime iz TEAM_EVENT_KEYWORDS) NE ulaze u formu. Uzima se prvih N mečeva
+    # BEZ njih (prije: prvih N bilo kojih).
+    def _team(g):
+        t = g.get("tournament") or {}
+        return (str(t.get("rankId")) == "5"
+                or any(k in str(t.get("name") or "").lower() for k in TEAM_EVENT_KEYWORDS))
+    games = [g for g in games if not _team(g)]
     for g in games[:n]:
         p1     = g.get("player1") or {}
         p2     = g.get("player2") or {}
@@ -1694,8 +1702,7 @@ def davis_cup_tie_state(tournament_id, tournament_name: str = "") -> dict:
     # izvrti na 126 meceva. Besmislica bi usla ravno u prompt. Ova funkcija smije
     # raditi ISKLJUCIVO na ekipnim natjecanjima, prepoznatim po imenu.
     _nm = str(tournament_name or "").lower()
-    if not any(x in _nm for x in ("davis cup", "billie jean king cup", "united cup",
-                                  "atp cup", "laver cup")):
+    if not any(x in _nm for x in TEAM_EVENT_KEYWORDS):
         return {}
     key = (tid, tournament_name or "")
     if key in _dc_tie_cache:
@@ -2177,8 +2184,9 @@ def _get_tournament_level(name: str, category: str = "") -> str:
     n   = (name or "").lower()
 
     # Davis Cup / ekipna natjecanja PRVO — ime je jedini pouzdan trag jer je tier None.
-    if any(x in n for x in ["davis cup", "billie jean king cup", "united cup",
-                            "atp cup", "laver cup"]):
+    # 13.12.2026 20:43: popis imena živi na JEDNOM mjestu (`utils.helpers.TEAM_EVENT_KEYWORDS`);
+    # od danas su sva ekipna natjecanja potpuno izvan modela (NEVER_ANALYZED_LEVELS).
+    if any(x in n for x in TEAM_EVENT_KEYWORDS):
         return "Davis Cup"
     if any(x in cat for x in ["qual", "quali"]) or any(x in n for x in ["qualif", "quali"]):
         return "ATP Qualifying"

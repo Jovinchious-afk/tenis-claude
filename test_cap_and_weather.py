@@ -1990,13 +1990,15 @@ check("Challenger i dalje radi",
 # --- (c) razine u konfiguraciji i kapije ---
 check("Davis Cup ima prioritet izmedju 500 i 250",
       _TL42["ATP 250"] < _TL42["Davis Cup"] < _TL42["ATP 500"])
-check("Davis Cup ima dnevni limit analize", _DL42["Davis Cup"]["today"] > 0)
+# 13.12.2026 20:43 — NAMJERNO OKRENUTO: korisnik je ekipna natjecanja potpuno isključio (revizija 13.12.).
+check("Davis Cup (ekipno) ima limit 0 — isključen 13.12.2026", _DL42["Davis Cup"]["today"] == 0)
 check("ITF Futures ima limit 0", _DL42["ITF Futures"]["today"] == 0)
 check("Davis Cup NE ide na tiket dok je prekidac ugasen",
       "Davis Cup" in _tb42._NON_TICKET_LEVELS)
 check("ITF Futures ne ide na tiket", "ITF Futures" in _tb42._NON_TICKET_LEVELS)
-check("Davis Cup IPAK prolazi _is_main_tour (mora se vidjeti u analizi)",
-      _tb42._is_main_tour({"match": {"level": "Davis Cup"}}))
+# 13.12.2026 20:43 — NAMJERNO OKRENUTO (bilo: "Davis Cup IPAK prolazi _is_main_tour").
+check("Davis Cup NE prolazi _is_main_tour — isključen 13.12.2026",
+      not _tb42._is_main_tour({"match": {"level": "Davis Cup"}}))
 check("ITF Futures ne prolazi _is_main_tour",
       not _tb42._is_main_tour({"match": {"level": "ITF Futures"}}))
 
@@ -2085,8 +2087,10 @@ from config.model_config import (TOURNAMENT_LEVELS as _TL43, ANALYSIS_LEVELS as 
 _visible = {lv for lv in _TL43 if _tb43._is_main_tour({"match": {"level": lv}})}
 check("sve sto ticket_builder propusta, run_daily i dohvaca",
       _visible <= _AL43, f"razlika: {sorted(_visible - _AL43)}")
-check("Davis Cup je u ANALYSIS_LEVELS (tocan kvar od 19.09. 11:57)",
-      "Davis Cup" in _AL43)
+# 13.12.2026 20:43 — NAMJERNO OKRENUTO (bilo: "Davis Cup je u ANALYSIS_LEVELS", kvar od 19.09. 11:57).
+# Odnos kapija (gornja provjera) i dalje vrijedi: Davis Cup sada ne propušta NIJEDNA kapija.
+check("Davis Cup (i United Cup) NIJE u ANALYSIS_LEVELS — korisnikova odluka 13.12.2026",
+      "Davis Cup" not in _AL43 and "Davis Cup" in _NA43)
 
 # --- (b) svaka razina mora biti razvrstana, bez tihih rupa ---
 check("ANALYSIS_LEVELS i NEVER_ANALYZED_LEVELS pokrivaju sve razine",
@@ -3494,6 +3498,38 @@ check("config: prekidači NOS_ODLUKA_ON i NOS_AUTSAJDER_ON postoje",
       hasattr(_mc56, "NOS_ODLUKA_ON") and hasattr(_mc56, "NOS_AUTSAJDER_ON"))
 check("rules_hash netaknut nakon nos-odluke (prompt nije diran)",
       _pr._model_stamp("hard")["rules_hash"] == _ERA_RULES_HASH)
+
+# ==========================================================================
+print("\n=== 57. Ekipna natjecanja potpuno van (13.12.2026 20:43, korisnikova odluka) ===")
+from utils.helpers import is_team_event as _ite57
+import agent.data_fetcher as _df57
+import agent.player_context as _pc57
+from config.model_config import ANALYSIS_LEVELS as _AL57
+check("United Cup je ekipna razina i ne analizira se",
+      _df57._get_tournament_level("United Cup", None) == "Davis Cup" and "Davis Cup" not in _AL57)
+check("is_team_event: po imenu i po razini; obični turnir nije ekipni",
+      _ite57("United Cup - Perth") and _ite57("", "Davis Cup")
+      and not _ite57("Brisbane International", "ATP 250"))
+check("TOUR_RANK_IDS više ne broji ekipna natjecanja (5)", 5 not in _pc57.TOUR_RANK_IDS)
+_orig57 = _df57.get_past_matches_page
+
+
+def _fake57(pid, page=1):
+    return ([{"player1Id": 1, "player2Id": 2, "match_winner": 1, "date": "2026-11-20", "result": "6-4 6-4",
+              "tournament": {"rankId": 5, "name": "Davis Cup Finals"}},
+             {"player1Id": 1, "player2Id": 3, "match_winner": 3, "date": "2026-11-10", "result": "4-6 4-6",
+              "tournament": {"rankId": 2, "name": "BNP Paribas Nordic Open - Stockholm"}}], False)
+
+
+_df57.get_past_matches_page = _fake57
+try:
+    _f57 = _df57.get_recent_form("1", n=10)
+finally:
+    _df57.get_past_matches_page = _orig57
+check("forma: Davis Cup meč se ne broji (ostaje samo Stockholm, poraz)",
+      _f57["wins"] == 0 and _f57["losses"] == 1 and len(_f57["matches"]) == 1, str(_f57))
+_tml57 = open("scripts/update_tml_form.py", encoding="utf-8").read()
+check("TML forma 12 mj. preskače razinu D (Davis Cup)", 'tourney_level") or "") == "D"' in _tml57)
 
 print("\n" + "=" * 60)
 if _fails:

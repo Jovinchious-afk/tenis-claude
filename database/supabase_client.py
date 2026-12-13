@@ -571,8 +571,10 @@ def get_resolved_analyzed_matches(limit: int = 2000) -> list:
     tablica na Model Statistike stranici prije je koristila samo ticket_matches, uzak,
     selektirani uzorak). void ishodi (prediction_correct is.null nakon voida) su već
     isključeni jer void upisuje None, ne True/False."""
+    # 13.12.2026 20:43: + tournament, tournament_level — da Model statistike može izbaciti ekipna
+    # natjecanja (korisnikova odluka 13.12.2026).
     return _select("analyzed_matches",
-                   select="predicted_confidence,prediction_correct,surface,match_date",
+                   select="predicted_confidence,prediction_correct,surface,match_date,tournament,tournament_level",
                    filters={"prediction_correct": "not.is.null"},
                    order="match_date.desc",
                    limit=limit)

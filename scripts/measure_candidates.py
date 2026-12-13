@@ -81,7 +81,7 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 from database import supabase_client as db
-from utils.helpers import devig_pick_prob, safe_float
+from utils.helpers import devig_pick_prob, safe_float, is_team_event
 
 
 def load_rows() -> list:
@@ -104,6 +104,9 @@ def load_rows() -> list:
     for r in raw:
         pick, p1, p2 = r.get("predicted_winner") or "", r.get("player1") or "", r.get("player2") or ""
         if pick not in (p1, p2) or r.get("actual_winner") not in (p1, p2):
+            continue
+        # 13.12.2026 20:43 (korisnikova odluka): ekipna natjecanja ne ulaze ni u jedno mjerenje.
+        if is_team_event(r.get("tournament"), r.get("tournament_level")):
             continue
         is_p1 = pick == p1
         o1, o2 = safe_float(r.get("bookmaker_odds_p1")), safe_float(r.get("bookmaker_odds_p2"))

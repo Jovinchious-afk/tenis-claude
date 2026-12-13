@@ -42,7 +42,9 @@ VS_HAND_WINDOW_DAYS = 730          # dvije sezone: dovoljno meceva protiv ljevak
 #   0 Futures/ITF  1 Challenger  2 ATP 250/500  3 Masters  4 Grand Slam
 #   5 Davis Cup / ekipno  7 ATP Finals  9 Olimpijske
 # "ATP pobjeda" = razine koje ATP broji u sluzbeni W-L: sve osim Futuresa i Challengera.
-TOUR_RANK_IDS = {2, 3, 4, 5, 7, 9}
+# 13.12.2026 20:43 (korisnikova odluka, revizija 13.12.): ekipna natjecanja (5 = Davis Cup / United Cup)
+# više se NE broje. Namjerno odstupa od službenog ATP W-L, koji Davis Cup broji.
+TOUR_RANK_IDS = {2, 3, 4, 7, 9}
 # `roundId` 1-3 su kvalifikacije, glavni zdrijeb pocinje na 4 (provjereno na US Openu,
 # Challengerima i `tournament-record`, koji Zverevu za US Open 2014 daje "Q2" s id 2).
 # Provjera cijelog filtra: Zverev 2026 = 55-13, tocno kao sluzbeni `perf-breakdown`.

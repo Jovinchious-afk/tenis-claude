@@ -201,6 +201,11 @@ st.caption(
 )
 
 analyzed_resolved = db.get_resolved_analyzed_matches()
+# 13.12.2026 20:43 (korisnikova odluka): ekipna natjecanja (Davis Cup, United Cup...) ne ulaze u
+# statistiku modela. Povijesni retci ostaju u bazi.
+from utils.helpers import is_team_event as _is_team_event  # noqa: E402
+analyzed_resolved = [m for m in analyzed_resolved
+                     if not _is_team_event(m.get("tournament"), m.get("tournament_level"))]
 
 def _calibration_table(rows: list) -> pd.DataFrame | None:
     bins = [(55, 60), (60, 63), (63, 66), (66, 70), (70, 75), (75, 80), (80, 101)]

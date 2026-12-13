@@ -113,7 +113,12 @@ TOURNAMENT_LEVELS = {
 #   ANALYSIS_LEVELS         `run_daily`      dohvacamo li podatke i zovemo li Claude
 #   _NON_TICKET_LEVELS      `ticket_builder` smije li pick u kombinaciju
 #   DAILY_MATCH_LIMITS      `ticket_builder` koliko kandidata po turniru i danu
-NEVER_ANALYZED_LEVELS = {"ATP Challenger", "ATP Qualifying", "ITF Futures"}
+# EKIPNA NATJECANJA VAN (13.12.2026 20:43, korisnikova odluka u zimskoj reviziji): razina "Davis Cup"
+# (po imenu hvata Davis Cup, United Cup, BJK Cup, ATP Cup i Laver Cup — `utils.helpers.TEAM_EVENT_KEYWORDS`)
+# više se NE analizira: nema plaćenih poziva, nema prikaza, nema tiketa. K14 se ne provodi (5 riješenih
+# od potrebnih 20). Povijesni retci ostaju u bazi. Prije: Davis Cup se analizirao, ali nije išao na
+# tiket (`DAVIS_CUP_ON_TICKETS`, 19.09.2026). Revizija 13.12.2026, DESIGN_DOC P3.
+NEVER_ANALYZED_LEVELS = {"ATP Challenger", "ATP Qualifying", "ITF Futures", "Davis Cup"}
 
 ANALYSIS_LEVELS = set(TOURNAMENT_LEVELS) - NEVER_ANALYZED_LEVELS
 
@@ -273,7 +278,8 @@ DAILY_MATCH_LIMITS = {
     # `ticket_builder`, koji reze KANDIDATE ZA TIKET, dakle vec nakon analize. Broj
     # analiza ogranicava iskljucivo screenshot gate. Dok je `DAVIS_CUP_ON_TICKETS=False`
     # ovaj redak nema nikakav ucinak i stoji spreman za dan kad se prekidac upali.
-    "Davis Cup":        {"today": 6, "tomorrow": 6},
+    # 13.12.2026 20:43: ekipna natjecanja potpuno van (NEVER_ANALYZED_LEVELS) -> limit 0, kao Challenger.
+    "Davis Cup":        {"today": 0, "tomorrow": 0},
     "ATP 250":          {"today": 6, "tomorrow": 6},
     "ATP Challenger":   {"today": 0, "tomorrow": 0},
     "ATP Qualifying":   {"today": 0, "tomorrow": 0},
