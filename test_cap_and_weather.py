@@ -3531,6 +3531,73 @@ check("forma: Davis Cup meč se ne broji (ostaje samo Stockholm, poraz)",
 _tml57 = open("scripts/update_tml_form.py", encoding="utf-8").read()
 check("TML forma 12 mj. preskače razinu D (Davis Cup)", 'tourney_level") or "") == "D"' in _tml57)
 
+# ==========================================================================
+print("\n=== 58. P1/P2 — zapis odigranog, povijest tiketa, dosljednost nosa (13.12.2026 20:53) ===")
+from utils.helpers import (is_nos_autsajder as _isna58, is_no_selection as _ins58,
+                           nos_autsajder_model_pick as _nmp58, pick_ledger as _pl58)
+import database.supabase_client as _db58
+import agent.nos_odluka as _no58
+_kec58 = {"pick": "Miomir Kecmanovic", "player1": "Arthur Rinderknech", "player2": "Miomir Kecmanovic",
+          "confidence": 40.9, "odds": 2.8,
+          "risk_notes": "NOS-AUTSAJDER (nos-odluka-v1): Nose daje Miomir Kecmanovic 41%, cijena 36% (+5.2pp); "
+                        "model je birao Arthur Rinderknech uz 64%."}
+check("stara noga (bez pick_source) prepoznata kao nos-autsajder iz risk_notes", _isna58(_kec58))
+check("nos-autsajder ispod 50% NIJE 'NO SELECTION' (Kecmanović 40,9)", not _ins58(_kec58))
+check("modelov pick izvučen iz risk_notes", _nmp58(_kec58) == "Arthur Rinderknech (64%)", _nmp58(_kec58))
+check("nova noga: pick_source + model_pick", _isna58({"pick": "B", "pick_source": "nos-autsajder", "model_pick": "A"})
+      and _nmp58({"pick": "B", "pick_source": "nos-autsajder", "model_pick": "A"}) == "A")
+check("modelov pick ispod 50% i dalje JEST 'NO SELECTION'", _ins58({"pick": "A", "confidence": 45}))
+check("službeni popis pickova nosi oznaku nos-autsajdera", _pl58([_kec58])[0]["nos_autsajder"] is True)
+# P2: protiv POTVRĐENOG picka nema nos-autsajdera
+check("P2: ocjena +1 (POTVRDI) -> nos-autsajder NIJE dopušten", _no58.smije_autsajder(1.0)[0] is False)
+check("P2: ocjena +0,5 i −2 -> dopušten (nos ostaje uključen)",
+      _no58.smije_autsajder(0.5)[0] is True and _no58.smije_autsajder(-2.0)[0] is True)
+_nosrc58 = open("agent/nos_odluka.py", encoding="utf-8").read()
+check("P2: primijeni() provjerava smije_autsajder prije _autsajder",
+      "smije_autsajder(s)" in _nosrc58 and '"pravilo_autsajdera": PRAVILO_AUTSAJDERA' in _nosrc58)
+# P1: povijest nosa se ne gubi ponovnom analizom
+_d58 = {"context_snapshot": {"nos_odluka": {"na_tiketu": None, "ocjena": 0.0}}}
+_db58._cuvaj_povijest_nosa(_d58, {"nos_now": {"na_tiketu": "Miomir Kecmanovic", "bez_nosa_na_tiketu": False},
+                                  "nos_hist": None})
+check("P1: raniji zapis nosa ide u nos_odluka_povijest i čuva prvu oznaku tiketa",
+      _d58["context_snapshot"].get("nos_na_tiketu_prvo") == "Miomir Kecmanovic"
+      and len(_d58["context_snapshot"].get("nos_odluka_povijest") or []) == 1)
+_d58b = {"context_snapshot": {"nos_odluka": {}}}
+_db58._cuvaj_povijest_nosa(_d58b, {})
+check("P1: bez ranijeg zapisa snimka ostaje ista", "nos_odluka_povijest" not in _d58b["context_snapshot"])
+# P1: upis nogu prije migracije — prvo bez SAMO novih stupaca (player ID-evi ostaju)
+_calls58 = []
+_orig_ins58 = _db58._insert
+
+
+def _fake_ins58(table, rows):
+    _calls58.append([sorted(r.keys()) for r in rows])
+    return [] if any("pick_source" in r for r in rows) else [{"ok": 1}]
+
+
+_db58._insert = _fake_ins58
+try:
+    _ok58 = _db58.save_ticket_matches([{"ticket_id": "t", "pick": "A", "player1_id": "1",
+                                        "pick_source": "model", "model_pick": "A"}])
+finally:
+    _db58._insert = _orig_ins58
+check("P1: prije migracije noga se spremi bez pick_source/model_pick, ali S player1_id",
+      _ok58 and len(_calls58) == 2 and "player1_id" in _calls58[1][0] and "pick_source" not in _calls58[1][0],
+      str(_calls58))
+_tbs58 = open("agent/ticket_builder.py", encoding="utf-8").read()
+check("P1: noga tiketa nosi pick_source i model_pick",
+      '"pick_source": "nos-autsajder" if pred.get("nos_autsajder") else "model"' in _tbs58
+      and '"model_pick": pred.get("nos_model_pick") or pick' in _tbs58)
+_rd58 = open("agent/run_daily.py", encoding="utf-8").read()
+check("P1: ponovni run arhivira stari tiket PRIJE brisanja",
+      0 < _rd58.find("db.archive_ticket(existing") < _rd58.find('db.delete_ticket(str(existing.get("id", "")))'))
+_ls58 = open("pages/1_Dnevni_Listic.py", encoding="utf-8").read()
+check("P1: gumb 'Delete ticket' arhivira prije brisanja",
+      _ls58.find("db.archive_ticket(ticket") < _ls58.find('db.delete_ticket(str(ticket.get("id", "")))'))
+check("P1: migracija u schema.sql (stupci + tickets_povijest)",
+      "ADD COLUMN IF NOT EXISTS pick_source" in open("database/schema.sql", encoding="utf-8").read()
+      and "CREATE TABLE IF NOT EXISTS tickets_povijest" in open("database/schema.sql", encoding="utf-8").read())
+
 print("\n" + "=" * 60)
 if _fails:
     print(f"PALO: {len(_fails)}")

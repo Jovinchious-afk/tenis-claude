@@ -12,7 +12,7 @@ from typing import Optional
 from dotenv import load_dotenv
 from config.model_config import TICKET_CONFIG, CLAUDE_MODELS, TOURNAMENT_LEVELS, DAILY_MATCH_LIMITS
 from utils.helpers import (combined_odds, potential_win, today_zagreb, tomorrow_zagreb,
-                          is_no_selection, MIN_PICK_CONFIDENCE)
+                          is_no_selection, MIN_PICK_CONFIDENCE, is_nos_autsajder, nos_autsajder_model_pick)
 
 load_dotenv()
 
@@ -777,6 +777,14 @@ def build_ticket(predictions: list, weights: dict, min_odds_override: float = No
                                  "n_books": m.get("market_n_books"),
                                  "overround": m.get("market_overround")}
                                 if m.get("market_p") is not None else None),
+            # P1 — ŠTO SMO STVARNO IGRALI I ZAŠTO (13.12.2026 20:48, korisnikov najveći prioritet u zimskoj
+            # reviziji): noga sama kaže čija je. "model" = modelov pick; "nos-autsajder" = nos je igrao
+            # PROTIVNIKA modelova picka (analyzed_matches.predicted_winner i dalje čuva modelov pick, jer se
+            # tako mjeri model). Bez ovoga su Kecmanović i Jodar u bazi izgledali kao "predicted winner
+            # Rinderknech/Shelton" uz okladu na protivnika. Stupci su opcionalni do migracije
+            # (`_NEW_TM_COLS_2026_12` u supabase_client).
+            "pick_source": "nos-autsajder" if pred.get("nos_autsajder") else "model",
+            "model_pick": pred.get("nos_model_pick") or pick,
             "result": "pending",
         })
 
@@ -1569,6 +1577,9 @@ def build_analysis_only_ticket(predictions: list, reason: str = None) -> dict:
                                  "n_books": m.get("market_n_books"),
                                  "overround": m.get("market_overround")}
                                 if m.get("market_p") is not None else None),
+            # P1 (13.12.2026 20:48): popis "samo analiza" su uvijek modelovi pickovi.
+            "pick_source": "model",
+            "model_pick": pred.get("pick", ""),
             "result": "pending",
         })
 
@@ -1911,6 +1922,12 @@ def _deterministic_line(m: dict) -> str:
     """Rezervna recenica sastavljena iskljucivo iz baze — ne moze pogrijesiti ime."""
     reason = (m.get("risk_notes") or "").strip().rstrip(".")
     tail = " — risk: %s" % reason if reason else ""
+    # P1 (13.12.2026 20:48): noga nos-autsajdera opisuje se kao ono što jest — nos igra protiv modela.
+    if is_nos_autsajder(m):
+        _mp = nos_autsajder_model_pick(m)
+        return ("**%s** over %s at %.2f — NOS-AUTSAJDER: the nose backs this side against the analyst's pick%s."
+                % (m.get("pick", ""), _opponent_of(m), m.get("odds", 0) or 0,
+                   (" (%s)" % _mp) if _mp else ""))
     if is_no_selection(m):
         return ("**%s** is the lean over %s at %.2f, but at %.0f%% this is below our "
                 "%.0f%% floor — not backed%s."
@@ -1950,7 +1967,9 @@ def _analysis_only_prompt(matches: list, reason: str = None) -> str:
         % (i + 1, m["pick"], m["player1"], m["player2"], m["tournament"], m["surface"],
            m.get("round", ""), m["odds"], m["confidence"],
            ", VALUE" if m.get("value_bet") and not is_no_selection(m) else "",
-           "  [NOT BACKED — below the 50% floor]" if is_no_selection(m) else "",
+           ("  [NOT BACKED — below the 50% floor]" if is_no_selection(m)
+            else ("  [NOS-AUTSAJDER — the nose backs this side against the analyst's pick]"
+                  if is_nos_autsajder(m) else "")),
            m.get("risk_notes", "") or "none noted", _own_read(m))
         for i, m in enumerate(matches)
     ])
@@ -1986,6 +2005,7 @@ HARD RULE — the selected player is fixed:
 - Never name the opponent as the winner. The player after "SELECTION:" is the one who is backed, even where the evidence looks two-sided or the market disagrees.
 - If a selection looks like a coin-flip, say so plainly ("a near coin-flip, taken on X") — but the named player still stands.
 - Refer to players by surname only. Do not use nationality/demonyms ("the Croatian", "the Czech") as a stand-in for a name — a frequent source of mix-ups when several players appear.
+- A selection marked [NOS-AUTSAJDER] is a deliberate bet by the nose layer on the OPPONENT of the analyst's pick (added 13.12.2026). Present it as the nose's call against the analysis, not as the analyst's lean.
 - A selection marked [NOT BACKED] is one the model itself scored below 50%%, i.e. it reads the match as a coin-flip against its own lean. Still name that player as the side the model leaned to, but say plainly that this one is not backed (e.g. "Wu is the lean, but below our floor — not a bet"). Do not present it as a recommendation.
 
 Keep each sentence short. Be direct and specific. This entry is tracked for model learning.""" % (

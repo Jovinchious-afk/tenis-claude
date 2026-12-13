@@ -16,12 +16,12 @@ import streamlit as st
 # samo stara imena. `utils.helpers` je modul cistih funkcija bez stanja, pa je reload
 # siguran; guard se pali samo u kvaru i sam se gasi cim modul postane svjez.
 try:
-    from utils.helpers import pick_ledger, is_no_selection
+    from utils.helpers import pick_ledger, is_no_selection, is_nos_autsajder, nos_autsajder_model_pick
 except ImportError:
     import importlib
     import utils.helpers as _stale_helpers
     importlib.reload(_stale_helpers)
-    from utils.helpers import pick_ledger, is_no_selection
+    from utils.helpers import pick_ledger, is_no_selection, is_nos_autsajder, nos_autsajder_model_pick
 import pandas as pd
 from database import supabase_client as db
 
@@ -210,6 +210,10 @@ if selected:
             icon = "⏳"
 
         _ns = " · ⚠️ NO SELECTION" if is_no_selection(m) else ""
+        # P1 (13.12.2026 20:48): noga nos-autsajdera mora se vidjeti kao takva (nos je igrao protiv modela).
+        if is_nos_autsajder(m):
+            _mp = nos_autsajder_model_pick(m)
+            _ns = " · 🐽 NOS-AUTSAJDER" + (f" (model: {_mp})" if _mp else "")
         with st.expander(f"{icon} {m.get('pick','')}{_ns} — {m.get('tournament','')} ({m.get('surface','')})", expanded=False):
             c1, c2 = st.columns(2)
             with c1:

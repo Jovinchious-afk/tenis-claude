@@ -101,6 +101,34 @@ if resolved:
 
         st.dataframe(pd.DataFrame(level_rows).sort_values("Picks", ascending=False), hide_index=True, use_container_width=True)
 
+    # P1 (13.12.2026 20:53, korisnikov najveći prioritet u zimskoj reviziji): OKLADE PO IZVORU. Noge tiketa
+    # (ono što je stvarno igrano) odvojeno: modelov pick naspram nos-autsajdera (nos je igrao PROTIVNIKA
+    # modelova picka). Kalibracija niže je i dalje MODEL (analyzed_matches.predicted_winner).
+    try:
+        from utils.helpers import is_nos_autsajder as _is_na
+        st.subheader("🐽 Bets by source — model vs nos-autsajder (ticket legs)")
+        _src = defaultdict(lambda: {"won": 0, "total": 0, "ret": 0.0})
+        _seen = set()
+        for m in all_matches:
+            _k = (frozenset([str(m.get("player1")), str(m.get("player2"))]), str(m.get("match_date"))[:10])
+            if _k in _seen:          # isti meč na dva tiketa (npr. Jodar 18. i 19.11.) broji se jednom
+                continue
+            _seen.add(_k)
+            s_ = _src["nos-autsajder" if _is_na(m) else "model"]
+            s_["total"] += 1
+            if m.get("result") == "won":
+                s_["won"] += 1
+                s_["ret"] += float(m.get("odds") or 0)
+        _rows = [{"Source": k, "Legs": v["total"], "Won": v["won"],
+                  "Win %": f"{100 * v['won'] / v['total']:.0f}%" if v["total"] else "-",
+                  "Flat ROI": f"{100 * (v['ret'] - v['total']) / v['total']:+.1f}%" if v["total"] else "-"}
+                 for k, v in _src.items()]
+        st.dataframe(pd.DataFrame(_rows), hide_index=True, use_container_width=True)
+        st.caption("Each played leg counted once (a match on two tickets counts once). Flat ROI = 1 unit per leg "
+                   "at the ticket odds. Small samples are noise — the nose-underdog series restarts 14.12.2026 (K27c).")
+    except Exception as _e:  # noqa: BLE001 — statistika nikad ne ruši stranicu
+        st.caption(f"(bets by source unavailable: {str(_e)[:80]})")
+
     # Win rate by surface
     st.subheader("🎾 Performance by surface")
     surface_stats = defaultdict(lambda: {"won": 0, "total": 0})

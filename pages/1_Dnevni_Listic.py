@@ -18,13 +18,15 @@ from database import supabase_client as db
 # siguran; guard se pali samo u kvaru i sam se gasi cim modul postane svjez.
 try:
     from utils.helpers import (today_zagreb, format_date, format_date_hr, pick_ledger, is_no_selection,
-                               MIN_PICK_CONFIDENCE, band_edge_context, player_dossier, price_band_label)
+                               MIN_PICK_CONFIDENCE, band_edge_context, player_dossier, price_band_label,
+                               is_nos_autsajder, nos_autsajder_model_pick)
 except ImportError:
     import importlib
     import utils.helpers as _stale_helpers
     importlib.reload(_stale_helpers)
     from utils.helpers import (today_zagreb, format_date, format_date_hr, pick_ledger, is_no_selection,
-                               MIN_PICK_CONFIDENCE, band_edge_context, player_dossier, price_band_label)
+                               MIN_PICK_CONFIDENCE, band_edge_context, player_dossier, price_band_label,
+                               is_nos_autsajder, nos_autsajder_model_pick)
 
 st.set_page_config(page_title="Daily Ticket | Tennis Agent", page_icon="🎾", layout="wide")
 
@@ -197,6 +199,8 @@ with col4:
     st.metric("Correct picks", f"{won_count}/{len(matches)}")
 with col5:
     if st.button("🗑️ Delete ticket", type="secondary", use_container_width=True):
+        # P1 (13.12.2026 20:48): prije brisanja tiket ide u arhivu `tickets_povijest` (povijest se ne gubi).
+        db.archive_ticket(ticket, "ručno brisanje na Dnevnom listiću")
         if db.delete_ticket(str(ticket.get("id", ""))):
             st.success("Ticket deleted.")
             st.rerun()
@@ -265,9 +269,18 @@ for i, m in enumerate(matches):
         c1, c2, c3, c4, c5 = st.columns([3, 1, 1, 1, 2])
 
         _no_sel = is_no_selection(m)
+        _nos_aut = is_nos_autsajder(m)   # P1 (13.12.2026 20:48)
 
         with c1:
-            if _no_sel:
+            if _nos_aut:
+                # P1 (13.12.2026 20:48): nos je igrao PROTIVNIKA modelova picka — to se mora vidjeti.
+                _mp = nos_autsajder_model_pick(m)
+                st.markdown(f"**{i+1}. {m.get('pick', '')}** to win "
+                            f"<span style=\"background:#7c3aed;color:white;padding:2px 8px;"
+                            f"border-radius:6px;font-size:11px;\">NOS-AUTSAJDER</span>",
+                            unsafe_allow_html=True)
+                st.caption("🐽 Nos igra protiv modela" + (f" — model je birao {_mp}" if _mp else ""))
+            elif _no_sel:
                 # (5) Pouzdanost ispod 50% znaci da model tvrdi da vlastiti pick
                 # GUBI (29.08.2026 13:05). Predikcija se i dalje biljezi i boduje —
                 # samo se ne prikazuje kao nesto sto bismo igrali.

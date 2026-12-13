@@ -132,8 +132,37 @@ def get_ticket_by_date(date_str: str) -> Optional[dict]:
     return t
 
 
+# P1 — POVIJEST TIKETA SE NE GUBI (13.12.2026 20:48; korisnik u zimskoj reviziji: "zapisivanje stvarno
+# odigranih parova i očuvanje povijesti tiketa smatram najvećim prioritetom"). Do danas je ponovni dnevni
+# run istog dana (i gumb za brisanje na listiću) TRAJNO brisao raniji tiket i sve njegove noge — ako je
+# prvi tiket već bio uplaćen, o njemu nije ostao trag. Sada se tiket prije brisanja sprema u
+# `tickets_povijest` (append-only; tablica iz migracije 13.12.2026 u database/schema.sql). Ponovni run
+# ostaje dopušten (zabranu je korisnik ranije odbio). Ako tablica još ne postoji, ispiše se upozorenje i
+# radi se kao prije — dnevni run nikad ne smije pasti zbog arhive.
+def archive_ticket(ticket: dict, reason: str) -> bool:
+    """Spremi tiket i njegove noge u `tickets_povijest`. True = spremljeno."""
+    if not ticket or not ticket.get("id"):
+        return False
+    try:
+        legs = ticket.get("ticket_matches")
+        if legs is None:
+            legs = _select("ticket_matches", filters={"ticket_id": f"eq.{ticket['id']}"})
+        head = {k: v for k, v in ticket.items() if k != "ticket_matches"}
+        row = {"ticket_id": str(ticket["id"]),
+               "ticket_date": (str(ticket.get("ticket_date") or "")[:10] or None),
+               "reason": str(reason or "")[:200], "ticket": head, "legs": legs or []}
+        if _insert("tickets_povijest", row):
+            print(f"  Tiket {row['ticket_date']} ({len(legs or [])} nogu) spremljen u tickets_povijest: {reason}")
+            return True
+    except Exception as e:  # noqa: BLE001 — arhiva nikad ne ruši run
+        print(f"  Arhiva tiketa: greška ({str(e)[:80]})")
+    print("  !!! Tiket NIJE arhiviran (tablica tickets_povijest ne postoji? Pokreni migraciju 13.12.2026 "
+          "iz database/schema.sql) — brišem kao prije.")
+    return False
+
+
 def delete_ticket(ticket_id: str) -> bool:
-    """Briše tiket i sve njegove mečeve iz baze."""
+    """Briše tiket i sve njegove mečeve iz baze. Prije toga pozovi `archive_ticket` (od 13.12.2026)."""
     try:
         _rest("DELETE", "ticket_matches", params={"ticket_id": f"eq.{ticket_id}"})
         _rest("DELETE", "tickets", params={"id": f"eq.{ticket_id}"})
@@ -149,6 +178,14 @@ def delete_ticket(ticket_id: str) -> bool:
 # Ako insert padne zbog njih, ponavljamo bez njih — spremanje tiketa NIKAD ne smije pasti
 # zbog opcionalnog polja (vidi ALTER TABLE u database/schema.sql).
 _OPTIONAL_TM_COLS = ("player1_id", "player2_id", "market_snapshot")
+# P1 (13.12.2026 20:48): izvor noge ("model" / "nos-autsajder") i modelov pick. Novi stupci traže migraciju
+# (blok "13.12.2026" u database/schema.sql). Dok je korisnik ne pokrene, upis prvo pokuša BEZ SAMO ovih
+# dvaju (da se ne izgube player ID-evi i market_snapshot), a tek onda bez svih opcionalnih.
+_NEW_TM_COLS_2026_12 = ("pick_source", "model_pick")
+
+
+def _strip_cols(matches: list, cols: tuple) -> list:
+    return [{k: v for k, v in m.items() if k not in cols} for m in matches]
 
 
 def save_market_lines(rows: list) -> int:
@@ -192,8 +229,15 @@ def save_ticket_matches(matches: list) -> bool:
     result = _insert("ticket_matches", matches)
     if result:
         return True
+    # 13.12.2026 20:48: prvo bez SAMO novih stupaca (P1) — migracija možda još nije pokrenuta.
+    no_new = _strip_cols(matches, _NEW_TM_COLS_2026_12)
+    if no_new != matches:
+        print("  Upis nogu bez pick_source/model_pick (pokreni migraciju 13.12.2026 iz database/schema.sql). "
+              "Izvor noge i dalje piše u risk_notes ('NOS-AUTSAJDER').")
+        if _insert("ticket_matches", no_new):
+            return True
     # Fallback: možda tablica nema opcionalne stupce — probaj bez njih
-    stripped = [{k: v for k, v in m.items() if k not in _OPTIONAL_TM_COLS} for m in matches]
+    stripped = _strip_cols(matches, _OPTIONAL_TM_COLS + _NEW_TM_COLS_2026_12)
     if stripped != matches:
         print("  Upis tiketa bez opcionalnih stupaca (player1_id/player2_id/market_snapshot "
               "ne postoje — pokreni ALTER TABLE iz database/schema.sql).")
@@ -460,6 +504,40 @@ def find_existing_analysis(tournament: str, player1: str, player2: str,
     return {}
 
 
+def _cuvaj_povijest_nosa(data: dict, existing: dict) -> None:
+    """P1 — TRAG TIKETA SE NE SMIJE IZGUBITI PONOVNOM ANALIZOM (13.12.2026 20:48).
+
+    Isti meč se analizira i idući dan (tiket 09.11., ponovna analiza 10.11.), a upsert prepiše cijelu
+    `context_snapshot`. Time je nestajao `nos_odluka` s oznakom `na_tiketu` / `bez_nosa_na_tiketu`:
+    revizija 13.12.2026 našla je 13 od 39 prepisanih snimki od 09.11. i 2 izgubljene oznake tiketa
+    (Kecmanović, Alcaraz–Cobolli), pa je K27b brojao 4 nos-autsajdera umjesto 5.
+    Sada se prethodni `nos_odluka` (i njegova povijest) premješta u `nos_odluka_povijest` (zadnjih 10),
+    a `nos_na_tiketu_prvo` čuva PRVU oznaku tiketa. Nikad ne ruši upis."""
+    try:
+        cs = data.get("context_snapshot")
+        if not isinstance(cs, dict) or not existing:
+            return
+        def _js(v):
+            if isinstance(v, str):
+                try:
+                    return json.loads(v)
+                except ValueError:
+                    return None
+            return v
+        old_now, old_hist = _js(existing.get("nos_now")), _js(existing.get("nos_hist"))
+        hist = [h for h in (old_hist if isinstance(old_hist, list) else []) if isinstance(h, dict)]
+        if isinstance(old_now, dict) and old_now:
+            hist.append(old_now)
+        if not hist:
+            return
+        cs["nos_odluka_povijest"] = hist[-10:]
+        prvo = next((h.get("na_tiketu") for h in hist if h.get("na_tiketu")), None)
+        if prvo:
+            cs["nos_na_tiketu_prvo"] = prvo
+    except Exception as e:  # noqa: BLE001
+        print(f"  (povijest nosa nije sačuvana: {str(e)[:60]})")
+
+
 def save_analyzed_match(match_data: dict) -> None:
     """Upsert analize. Ključ je STABILAN (datum+igrači), ne API fixture id — vidi
     stable_match_key za razlog. external_match_id se prepisuje ovdje da pozivatelji
@@ -473,8 +551,13 @@ def save_analyzed_match(match_data: dict) -> None:
     data = dict(match_data)
     data["external_match_id"] = stable_match_key(
         data.get("match_date"), data.get("player1"), data.get("player2"))
-    existing = find_existing_analysis(data.get("tournament"), data.get("player1"),
-                                      data.get("player2"), data.get("match_date"))
+    # P1 (13.12.2026 20:48): uz postojeći redak čita se i njegov zapis nosa (mali JSON odsječci, ne cijela
+    # snimka), da ga ponovna analiza ne izbriše — vidi `_cuvaj_povijest_nosa`.
+    existing = find_existing_analysis(
+        data.get("tournament"), data.get("player1"), data.get("player2"), data.get("match_date"),
+        select="id,external_match_id,match_date,player1,player2,tournament,"
+               "nos_now:context_snapshot->nos_odluka,nos_hist:context_snapshot->nos_odluka_povijest")
+    _cuvaj_povijest_nosa(data, existing)
     if existing and existing.get("external_match_id") != data["external_match_id"]:
         old_date = str(existing.get("match_date") or "")[:10]
         new_date = str(data.get("match_date") or "")[:10]

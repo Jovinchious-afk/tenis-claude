@@ -74,6 +74,7 @@ import sys
 import os
 import io
 import argparse
+import datetime as _dt
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -82,6 +83,41 @@ load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 
 from database import supabase_client as db
 from utils.helpers import devig_pick_prob, safe_float, is_team_event
+
+
+def _nos_zapis(cs: dict) -> tuple:
+    """(na_tiketu, bez_nosa_na_tiketu) iz PRVOG zapisa nos-odluke koji ima oznaku tiketa (13.12.2026 20:51).
+    Redoslijed: povijest (stariji zapisi), pa trenutni. Bez oznake igdje -> trenutni zapis."""
+    cur = cs.get("nos_odluka") or {}
+    hist = [h for h in (cs.get("nos_odluka_povijest") or []) if isinstance(h, dict)]
+    for h in hist + [cur]:
+        if h.get("na_tiketu"):
+            return h.get("na_tiketu"), h.get("bez_nosa_na_tiketu")
+    return cur.get("na_tiketu"), cur.get("bez_nosa_na_tiketu")
+
+
+def _nos_autsajder_noge() -> list:
+    """Noge nos-autsajdera iz `ticket_matches` — IZVOR ISTINE za K27b/K27c (13.12.2026 20:51, P1). Prije se
+    brojalo iz snimke analize, koju ponovna analiza prepisuje (Kecmanović 10.11. je zato nedostajao).
+    Samo pravi tiketi (won/lost/pending), jedan meč jednom (isti meč na dva tiketa = jedna noga)."""
+    try:
+        tk = {t["id"]: t for t in db._rest("GET", "tickets", params={
+            "select": "id,ticket_date,status", "status": "in.(won,lost,pending)", "limit": "2000"})}
+        legs = db._rest("GET", "ticket_matches", params={
+            "select": "ticket_id,player1,player2,pick,match_date,result,risk_notes",
+            "risk_notes": "like.*NOS-AUTSAJDER*", "limit": "2000"})
+    except Exception:  # noqa: BLE001
+        return []
+    seen, out = set(), []
+    for l in legs or []:
+        if l.get("ticket_id") not in tk:
+            continue
+        k = (frozenset([str(l.get("player1")), str(l.get("player2"))]), str(l.get("match_date"))[:10])
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(l)
+    return out
 
 
 def load_rows() -> list:
@@ -153,8 +189,10 @@ def load_rows() -> list:
                          if (cs.get(f"{b}_gnews") or {}).get("inj_v") == 2 else None),
             # K27 (08.11.2026 16:44): nos-odluka — je li meč na tiketu S nosom (i na kojoj strani) i bi li
             # bio na tiketu BEZ nosa (`agent/nos_odluka.oznaci_tiket`); None = analiza bez nos-odluke.
-            "nos_tik": (cs.get("nos_odluka") or {}).get("na_tiketu"),
-            "nos_bez": (cs.get("nos_odluka") or {}).get("bez_nosa_na_tiketu"),
+            # 13.12.2026 20:51 (P1): PRVI zapis nosa s oznakom tiketa — ponovna analiza sutradan ga je
+            # dosad prepisivala (13 od 39 snimki od 09.11.); od danas ostaje u `nos_odluka_povijest`.
+            "nos_tik": _nos_zapis(cs)[0],
+            "nos_bez": _nos_zapis(cs)[1],
             # K13c (08.11.2026 16:36, revizija 08.11. P1): detektor v3 (bez krivog igrača); None = zapis bez v3.
             "inj3_opp": (cs.get(f"{b}_gnews") or {}).get("injury_n3"),
             "created": str(r.get("created_at") or ""),
@@ -264,7 +302,9 @@ def k18(rows):
     # bez njih +14,5pp, n=14). Korisnik je odluku prepustio preporuci ("provedi sve sto smatras
     # korisnim") -> NE uvodi se; nova serija od 26.10. je K18b ispod.
     return [("K18 hard ATP 250 (od 27.09.)", n, e, st),
-            ("    odluka 25.10.2026: okinut na jednom tjednu, NE uvodi se -> K18b", 0, None, "")]
+            ("    odluka 25.10.2026: okinut na jednom tjednu, NE uvodi se -> K18b", 0, None,
+             # 13.12.2026 20:55 (revizija 13.12., P7): K18b je PAO (30 pickova, +0,5pp) -> K18 ZATVOREN.
+             "ZATVOREN 13.12.2026 (K18b PAO)")]
 
 
 def k18b(rows):
@@ -300,34 +340,52 @@ def k27(rows):
     08.11.2026 16:44): noge koje je nos DODAO (na tiketu s nosom, ne bi bile bez njega) naspram nogu koje je
     MAKNUO (bile bi bez nosa, nisu na tiketu), od 09.11.2026; i posebno noge na autsajdera (nos-autsajder)."""
     s = [r for r in rows if r["date"] >= "2026-11-09" and r.get("nos_bez") is not None]
-    dodao, maknuo, auts = [], [], []
+    dodao, maknuo = [], []
     for r in s:
         tik, bez = r.get("nos_tik"), r.get("nos_bez")
         if tik and tik != r["pick"]:                       # nos je igrao drugu stranu (autsajder)
-            x = {"win": 1.0 - r["win"], "p": 1.0 - r["p"]}
-            auts.append(x)
             if not bez:
-                dodao.append(x)
+                dodao.append({"win": 1.0 - r["win"], "p": 1.0 - r["p"]})
         elif tik and not bez:
             dodao.append({"win": r["win"], "p": r["p"]})
         elif bez and not tik:
             maknuo.append({"win": r["win"], "p": r["p"]})
+    # Nos-autsajder (13.12.2026 20:51, P1/P2): iz NOGU TIKETA, upareno s analizom istog para (±3 dana).
+    # K27b = stara serija do 13.12.2026 (zamrznuta: pravilo autsajdera se mijenja, P2 "opcija a");
+    # K27c = nova serija od 14.12.2026, isti prag (30 nogu; >= +5pp potvrđen, <= -5pp prijedlog isključenja).
+    by_pair = {}
+    for r in rows:
+        by_pair.setdefault(frozenset([r["p1"], r["p2"]]), []).append(r)
+    auts_b, auts_c = [], []
+    for l in _nos_autsajder_noge():
+        md = str(l.get("match_date"))[:10]
+        cand = [r for r in by_pair.get(frozenset([str(l.get("player1")), str(l.get("player2"))]), [])
+                if abs((_dt.date.fromisoformat(r["date"][:10]) - _dt.date.fromisoformat(md)).days) <= 3]
+        if not cand:
+            continue
+        r = cand[0]
+        x = ({"win": r["win"], "p": r["p"]} if str(l.get("pick")) == r["pick"]
+             else {"win": 1.0 - r["win"], "p": 1.0 - r["p"]})
+        (auts_b if md <= "2026-12-13" else auts_c).append(x)
     n1, e1 = edge(dodao)
     n2, e2 = edge(maknuo)
-    n3, e3 = edge(auts)
+    n3, e3 = edge(auts_b)
+    n4, e4 = edge(auts_c)
     if n1 >= 40 and n2 >= 40:
         d = e1 - e2
         st = ("POTVRDJEN (nos pomaže)" if d >= 5 else
               ("PAO (prijedlog: NOS_ODLUKA_ON=False)" if d <= -5 else "NEJASNO"))
     else:
         st = f"CEKA (dodao {n1}/40, maknuo {n2}/40)"
-    if n3 >= 30:
-        st3 = ("POTVRDJEN" if e3 >= 5 else ("PAO (prijedlog: NOS_AUTSAJDER_ON=False)" if e3 <= -5 else "NEJASNO"))
+    st3 = f"ZAMRZNUT 13.12.2026 ({n3} nogu; nova serija K27c)"
+    if n4 >= 30:
+        st4 = ("POTVRDJEN" if e4 >= 5 else ("PAO (prijedlog: NOS_AUTSAJDER_ON=False)" if e4 <= -5 else "NEJASNO"))
     else:
-        st3 = f"CEKA ({n3}/30)"
+        st4 = f"CEKA ({n4}/30)"
     return [("K27 nos-odluka: noge koje je nos DODAO", n1, e1, st),
             ("     noge koje je nos MAKNUO", n2, e2, ""),
-            ("K27b nos-autsajder: noge na autsajdera", n3, e3, st3)]
+            ("K27b nos-autsajder do 13.12. (noge tiketa)", n3, e3, st3),
+            ("K27c nos-autsajder od 14.12. (pravilo P2a)", n4, e4, st4)]
 
 
 def k13c(rows):
@@ -368,10 +426,9 @@ def k13(rows):
     rest = [r for r in s if r["inj_opp"] == 0]
     n1, e1 = edge(inj)
     n2, e2 = edge(rest)
-    if n1 >= 40 and e1 is not None and e2 is not None:
-        st = "POTVRDJEN" if e1 - e2 >= 5 else ("PAO" if e1 - e2 <= 0 else "NEJASNO")
-    else:
-        st = "CEKA"
+    # 13.12.2026 20:51 (revizija 13.12., P7): K13 je ZAGAĐEN (detektor v1 ~70-80% lažnih oznaka, revizija
+    # 25.10.) — ispis je dosad pisao "POTVRDJEN" i zbunjivao. Mjerodavan je K13c (detektor v3).
+    st = "ZAGAĐEN (detektor v1) — vidi K13c"
     return [("K13 protivnik s vijesti o ozljedi (v23)", n1, e1, st),
             ("    protivnik bez takve vijesti", n2, e2, "")]
 

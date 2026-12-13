@@ -327,3 +327,32 @@ CREATE INDEX IF NOT EXISTS idx_ticket_matches_ticket_id ON ticket_matches(ticket
 CREATE INDEX IF NOT EXISTS idx_ticket_matches_match_date ON ticket_matches(match_date);
 CREATE INDEX IF NOT EXISTS idx_analyzed_matches_date ON analyzed_matches(match_date);
 CREATE INDEX IF NOT EXISTS idx_performance_log_date ON performance_log(log_date);
+
+-- ═══════════════════════════════════════════════════════════════════════════════════════════════
+-- MIGRACIJA 13.12.2026 20:53 (zimska revizija, P1 — korisnikov najveći prioritet: "zapisivanje stvarno
+-- odigranih parova i očuvanje povijesti tiketa"). POKRENI JEDNOM u Supabase SQL Editoru.
+-- Kod radi i PRIJE migracije: bez ovih stupaca/tablice ispiše upozorenje i radi kao prije.
+-- ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+-- (1) Noga tiketa kaže čija je: 'model' = modelov pick, 'nos-autsajder' = nos je igrao PROTIVNIKA
+--     modelova picka (analyzed_matches.predicted_winner i dalje čuva modelov pick).
+ALTER TABLE ticket_matches ADD COLUMN IF NOT EXISTS pick_source VARCHAR(30);
+ALTER TABLE ticket_matches ADD COLUMN IF NOT EXISTS model_pick  TEXT;
+
+-- (2) Stare noge nos-autsajdera (09.11.–19.11.2026) dobivaju izvor iz teksta u risk_notes; ostale = model.
+UPDATE ticket_matches SET pick_source = 'nos-autsajder'
+ WHERE pick_source IS NULL AND risk_notes LIKE '%NOS-AUTSAJDER%';
+UPDATE ticket_matches SET pick_source = 'model' WHERE pick_source IS NULL;
+
+-- (3) Arhiva tiketa: ponovni dnevni run istog dana (i gumb "Delete ticket") prije brisanja ovdje sprema
+--     cijeli tiket i noge. Samo dodavanje, nikad brisanje.
+CREATE TABLE IF NOT EXISTS tickets_povijest (
+    id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    ticket_id   TEXT,
+    ticket_date DATE,
+    archived_at TIMESTAMPTZ DEFAULT NOW(),
+    reason      TEXT,
+    ticket      JSONB,
+    legs        JSONB
+);
+CREATE INDEX IF NOT EXISTS idx_tickets_povijest_date ON tickets_povijest(ticket_date);

@@ -1327,6 +1327,9 @@ def main():
             existing = db.get_ticket_by_date(format_date(today))
             if existing:
                 print(f"Tiket za {format_date(today)} već postoji (ID: {existing.get('id')}) — brišem stari.")
+                # P1 (13.12.2026 20:48): stari tiket se PRIJE brisanja sprema u `tickets_povijest`, da se
+                # zna što je bilo na listiću (možda je već uplaćen). Bez migracije: upozorenje, brisanje kao prije.
+                db.archive_ticket(existing, "ponovni dnevni run istog dana")
                 db.delete_ticket(str(existing.get("id", "")))
 
             saved_ticket = db.save_ticket({

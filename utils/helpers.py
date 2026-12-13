@@ -164,10 +164,35 @@ def is_no_selection(match: dict) -> bool:
     """
     if not match:
         return False
+    # 13.12.2026 20:48 (P1): noga NOS-AUTSAJDERA nikad nije "NO SELECTION". Njena pouzdanost je Noseova
+    # procjena protivnika (često < 50%), ali to je svjesna oklada nosa protiv modela i JEST igrana. Do danas
+    # je listić za Kecmanovića (40,9) i Humberta (39,2) pisao "model's lean ... not backed" — oboje netočno.
+    if is_nos_autsajder(match):
+        return False
     conf = match.get("confidence")
     if conf is None:
         return False
     return safe_float(conf, default=MIN_PICK_CONFIDENCE) < MIN_PICK_CONFIDENCE
+
+
+def is_nos_autsajder(match: dict) -> bool:
+    """Noga koju je nos igrao PROTIV modelova picka (od 09.11.2026). Novi zapisi: `pick_source`;
+    stari (prije migracije 13.12.2026): tekst "NOS-AUTSAJDER" u `risk_notes`."""
+    if not match:
+        return False
+    if str(match.get("pick_source") or "").startswith("nos-autsajder"):
+        return True
+    return "NOS-AUTSAJDER" in str(match.get("risk_notes") or "")
+
+
+def nos_autsajder_model_pick(match: dict) -> str:
+    """Modelov pick za nogu nos-autsajdera: `model_pick` ili iz `risk_notes` ("model je birao X uz Y%")."""
+    import re as _re
+    mp = str(match.get("model_pick") or "")
+    if mp and mp != str(match.get("pick") or ""):
+        return mp
+    m = _re.search(r"model je birao (.+?) uz (\d+)%", str(match.get("risk_notes") or ""))
+    return f"{m.group(1)} ({m.group(2)}%)" if m else ""
 
 
 def pick_ledger(matches: list) -> list:
@@ -187,6 +212,8 @@ def pick_ledger(matches: list) -> list:
             "odds": safe_float(m.get("odds")),
             "confidence": safe_float(m.get("confidence")),
             "no_selection": is_no_selection(m),
+            # P1 (13.12.2026 20:48): noga koju je nos igrao protiv modela
+            "nos_autsajder": is_nos_autsajder(m),
         })
     return out
 

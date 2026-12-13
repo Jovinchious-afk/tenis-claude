@@ -60,7 +60,13 @@ def _send_email(subject: str, html_body: str) -> bool:
         return False
 
 
-from utils.helpers import pick_ledger, is_no_selection, MIN_PICK_CONFIDENCE
+from utils.helpers import pick_ledger, is_no_selection, MIN_PICK_CONFIDENCE, is_nos_autsajder
+
+
+def _nos_tag(m) -> str:
+    """P1 (13.12.2026 20:48): oznaka za nogu koju je nos igrao protiv modela."""
+    return ('<span style="background:#7c3aed;color:white;padding:1px 6px;border-radius:4px;'
+            'font-size:10px;margin-left:6px;">NOS-AUTSAJDER</span>' if is_nos_autsajder(m) else "")
 
 
 def _ledger_html(matches: list) -> str:
@@ -77,7 +83,9 @@ def _ledger_html(matches: list) -> str:
             odds=r["odds"], conf=r["confidence"],
             tag=('<span style="background:#a16207;color:white;padding:1px 6px;'
                  'border-radius:4px;font-size:10px;margin-left:6px;">NO SELECTION</span>'
-                 if r["no_selection"] else ""))
+                 if r["no_selection"] else "")
+            + ('<span style="background:#7c3aed;color:white;padding:1px 6px;border-radius:4px;'
+               'font-size:10px;margin-left:6px;">NOS-AUTSAJDER</span>' if r.get("nos_autsajder") else ""))
         for r in rows)
     return ('<div style="background:#f1f5f9;border-left:4px solid #0f172a;padding:12px 15px;'
             'margin-bottom:16px;border-radius:4px;">'
@@ -95,7 +103,7 @@ def _build_ticket_html(ticket: dict, matches: list) -> str:
         rows += f"""
         <tr>
           <td style="padding:10px;border-bottom:1px solid #e5e7eb;">
-            <strong>{m.get('pick', '')}</strong>{" to win" if not _ns else '<span style="background:#a16207;color:white;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:6px;">NO SELECTION</span>'}<br>
+            <strong>{m.get('pick', '')}</strong>{" to win" if not _ns else '<span style="background:#a16207;color:white;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:6px;">NO SELECTION</span>'}{_nos_tag(m)}<br>
             <small style="color:#6b7280;">{m.get('player1','')} vs {m.get('player2','')}</small><br>
             <small style="color:#6b7280;">{m.get('tournament','')} · {m.get('surface','')} · {m.get('round','')}</small>
           </td>
@@ -148,7 +156,7 @@ def _build_analysis_only_html(ticket: dict, matches: list) -> str:
         rows += f"""
         <tr>
           <td style="padding:10px;border-bottom:1px solid #e5e7eb;">
-            <strong>{m.get('pick', '')}</strong>{" to win" if not _ns else '<span style="background:#a16207;color:white;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:6px;">NO SELECTION</span>'}<br>
+            <strong>{m.get('pick', '')}</strong>{" to win" if not _ns else '<span style="background:#a16207;color:white;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:6px;">NO SELECTION</span>'}{_nos_tag(m)}<br>
             <small style="color:#6b7280;">{m.get('player1','')} vs {m.get('player2','')}</small><br>
             <small style="color:#6b7280;">{m.get('tournament','')} · {m.get('surface','')} · {m.get('round','')}</small>
           </td>

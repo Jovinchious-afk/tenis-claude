@@ -374,6 +374,24 @@ def _autsajder(pred: dict, rec: dict, tezine: dict, conf_model: float):
                   "znakovi": zo["aktivni"], "ocjena": s_opp}
 
 
+# P2 — DOSLJEDNOST NOSA (13.12.2026 20:46, korisnikova odluka "opcija (a)" u zimskoj reviziji): ako je nos
+# modelov pick POTVRDIO (ocjena znakova >= +1), nos-autsajder NE smije igrati protivnika. Iznimka bi
+# smjela postojati samo kao imenovano pravilo s razlogom upisanim uz nogu (evidentirani override) —
+# danas takvo pravilo NE postoji. Nos ostaje uključen: autsajdera i dalje igra kad pick NIJE potvrđen.
+# Zašto: od 09.11. u 4 od 5 nos-autsajdera nos je isti pick označio POTVRDI (Rune, Sonego, Musetti,
+# Shelton) pa igrao protivnika; Noseov sud o protivniku (na koji se autsajder oslanja) dosad je griješio u
+# korist picka (IZBJEGAVAJ-pickovi +19,4pp, K24 G1 +5,0pp). Revizija 13.12.2026, točka 2; DESIGN_DOC P2.
+PRAVILO_AUTSAJDERA = "P2a-13.12.2026"
+
+
+def smije_autsajder(ocjena_picka: float) -> tuple:
+    """(dopušteno, razlog) — nos-autsajder je dopušten samo kad nos NIJE potvrdio modelov pick."""
+    if ocjena_picka >= 1:
+        return False, (f"nos je potvrdio modelov pick (ocjena {ocjena_picka:+.1f}) — protiv potvrđenog picka "
+                       f"nema nos-autsajdera bez evidentiranog overridea ({PRAVILO_AUTSAJDERA})")
+    return True, ""
+
+
 def primijeni(predictions: list, tezine: dict) -> list:
     """Nos odlučuje za svaku valjanu predikciju: pouzdanost ZA TIKET = model + ocjena znakova.
 
@@ -399,9 +417,14 @@ def primijeni(predictions: list, tezine: dict) -> list:
             if conf_n > 0:
                 pred["fair_odds"] = round(100.0 / conf_n, 3)
             # bez naučenih težina nos ŠUTI u potpunosti — ni pouzdanost (ocjena 0) ni autsajder
-            flip, info = _autsajder(pred, rec, tezine, conf_m) if tezine else (None, "nema težina — nos šuti")
+            if not tezine:
+                flip, info = None, "nema težina — nos šuti"
+            else:
+                _ok, _razlog = smije_autsajder(s)          # P2 (13.12.2026 20:46)
+                flip, info = _autsajder(pred, rec, tezine, conf_m) if _ok else (None, _razlog)
             cs["nos_odluka"] = {
-                "version": VERSION, "tezine": (tezine or {}).get("napravljeno"),
+                "version": VERSION, "pravilo_autsajdera": PRAVILO_AUTSAJDERA,
+                "tezine": (tezine or {}).get("napravljeno"),
                 "tezine_izvor": (tezine or {}).get("_izvor"),
                 "conf_model": conf_m, "ocjena": s, "conf_tiket": conf_n,
                 "odluka": "POTVRDI" if s >= 1 else ("OSLABI" if s <= -1 else "NEUTRALNO"),
