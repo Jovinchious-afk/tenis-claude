@@ -63,6 +63,13 @@ on:
     # Jedno snimanje dnevno od 18.10.2026 (besplatni plan). Termin od 26.10.2026 19:58: 08:30 UTC,
     # jer GitHub kasni 2-4 h, pa je stvarni start ~10:30-12:30 UTC (vidi gore).
     - cron: '30 8 * * *'
+    # AUSTRALIAN OPEN 2027 (13.12.2026 20:56, revizija 13.12., P5). Melbourne je UTC+11: dnevna sesija pocinje
+    # 11:00 (= 00:00 UTC), vecernja 19:00 (= 08:00 UTC). Uz izmjereno kasnjenje GitHuba 2-4 h ovi termini
+    # stvarno krenu ~22:30-00:30 i ~05:30-07:30 UTC, tik pred obje sesije (prozor 4 h). Korak "AO prozor" niže
+    # ih IZVAN 15.01.-02.02.2027 odmah gasi (0 kredita). Trosak za AO: 3 kredita po pokretanju (samo AO je
+    # pokriven u sijecnju) x 3 termina x ~16 dana ≈ 144 od 500 mjesecno.
+    - cron: '30 20 * * *'
+    - cron: '30 3 * * *'
   workflow_dispatch:
     inputs:
       max_hours:
@@ -77,19 +84,38 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      # 13.12.2026 20:56 (P5): AO termini rade samo u prozoru Australian Opena; 08:30 UTC i rucno pokretanje uvijek.
+      - name: AO prozor
+        id: gate
+        run: |
+          S="${{ github.event.schedule }}"
+          D=$(date -u +%Y-%m-%d)
+          if [ "$S" = "30 20 * * *" ] || [ "$S" = "30 3 * * *" ]; then
+            if [[ "$D" < "2027-01-15" || "$D" > "2027-02-02" ]]; then
+              echo "AO termin ($S) izvan prozora Australian Opena ($D) — preskacem, 0 kredita."
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
       - name: Checkout repository
+        if: steps.gate.outputs.run == 'true'
         uses: actions/checkout@v4
 
       - name: Set up Python 3.11
+        if: steps.gate.outputs.run == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: 'pip'
 
       - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
         run: pip install -r requirements.txt
 
       - name: Capture closing lines
+        if: steps.gate.outputs.run == 'true'
         env:
           PYTHONUNBUFFERED: "1"
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

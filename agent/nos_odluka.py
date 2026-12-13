@@ -385,7 +385,14 @@ PRAVILO_AUTSAJDERA = "P2a-13.12.2026"
 
 
 def smije_autsajder(ocjena_picka: float) -> tuple:
-    """(dopušteno, razlog) — nos-autsajder je dopušten samo kad nos NIJE potvrdio modelov pick."""
+    """(dopušteno, razlog) — nos-autsajder je dopušten samo kad nos NIJE potvrdio modelov pick.
+    Prekidač `NOS_AUTSAJDER_PROTIV_POTVRDI` (config) = True vraća staro ponašanje (13.12.2026 20:55)."""
+    try:
+        from config.model_config import NOS_AUTSAJDER_PROTIV_POTVRDI as _staro
+    except ImportError:
+        _staro = False
+    if _staro:
+        return True, ""
     if ocjena_picka >= 1:
         return False, (f"nos je potvrdio modelov pick (ocjena {ocjena_picka:+.1f}) — protiv potvrđenog picka "
                        f"nema nos-autsajdera bez evidentiranog overridea ({PRAVILO_AUTSAJDERA})")

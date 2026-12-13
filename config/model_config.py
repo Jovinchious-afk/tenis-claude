@@ -238,6 +238,15 @@ TICKET_CONFIG = {
 # Modelova pouzdanost i dalje ide u bazu; nos-odluka i "tiket bez nosa" bilježe se u snapshotu.
 NOS_ODLUKA_ON = True
 NOS_AUTSAJDER_ON = True
+# P2 (13.12.2026 20:55, korisnikova odluka "opcija (a)" u zimskoj reviziji): nos-autsajder NE igra protiv
+# picka kojeg je nos sam POTVRDIO (ocjena >= +1), osim uz evidentirani override (danas ga nema).
+# False = P2 aktivan (zadano). True = staro ponašanje (nos-autsajder smije i protiv potvrđenog picka).
+# ISKRENO (simulacija hodom naprijed 27.09.–22.11.2026, `revizije/2026-12-13/skripte/r_p6_sim.py --p2`):
+#   s P2  : 28 tiketa, 7 dobitnih, ROI +23%, edge nogu +10,7pp
+#   bez P2: 33 tiketa, 8 dobitnih, ROI +40%, edge nogu +11,1pp
+# Razlika je JEDAN dobitni tiket (unutar slučajnosti), ali smjer nije u korist P2. P2 je uveden zbog
+# dosljednosti (u 4 od 5 stvarnih slučajeva nos je pick potvrdio pa igrao protivnika). Mjeri se kao K27c.
+NOS_AUTSAJDER_PROTIV_POTVRDI = False
 
 # Surface-specifični overridi UKINUTI 26.07.2026 (korisnikova odluka): sve podloge sada
 # dijele istu strukturu iz TICKET_CONFIG-a. Prazan dict znači "nema override-a" i
