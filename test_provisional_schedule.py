@@ -187,7 +187,11 @@ check("placeholder ne definira početak vala ostalima",
 #             svedeno na "vec je u cijeni", uputa o statistici s turnira svedena na opis
 #             (K12, r=+0,004), datumi i vikacki naslovi maknuti iz teksta, hard pravilo 2
 #             bez relativne povijesti. Clay 84792fca, grass b22b1375.
-_ERA_RULES_HASH = "bccf4742"
+#   fc3fb0a5  14.12.2026 09:29 — zimska era (revizija 13.12., P4), samo brisanje: blok tezina van,
+#             rejting (ELO/rang/omjer) = JEDNA kategorija i u pravilu za 70%+, forma x kvaliteta
+#             protivnika vise nije potvrda (hard 2 / clay 1 traze obje preostale kategorije),
+#             umor vise nije filter ni potvrda. Clay b513dd20, grass a36d3ff7.
+_ERA_RULES_HASH = "fc3fb0a5"
 
 # Verzija oblika `context_snapshot`. Do 13.09.2026 je bila doslovno upisana na 8
 # mjesta u dva testna paketa, pa je svako podizanje znacilo lov po datotekama.
@@ -531,7 +535,12 @@ check("zapisana ograda o mijesanju dviju kuca",
 # Do 18.10. su ovdje stajala tri termina (16:30, 20:30, 00:30 UTC). Korisnik je otkazao placeni
 # Odds API plan (besplatni ima 500 kredita mjesecno) i odobrio jedno snimanje dnevno; kretanje
 # linije je peti put izmjereno kao nula (revizija 18.10.). Test sada cuva NOVO stanje.
-check("workflow ima jedan cron", _wf.count("- cron:") == 1)
+# REVIDIRANO 14.12.2026 09:29 (revizija 13.12., P5): uz 08:30 UTC dva termina za Australian Open
+# (20:30 i 03:30 UTC) koji IZVAN 15.01.-02.02.2027 odmah izlaze (korak "AO prozor", 0 kredita).
+check("workflow: 08:30 + dva AO termina", _wf.count("- cron:") == 3
+      and "- cron: '30 20 * * *'" in _wf and "- cron: '30 3 * * *'" in _wf)
+check("AO termini imaju datumsku kapiju", "2027-01-15" in _wf and "2027-02-02" in _wf
+      and "steps.gate.outputs.run == 'true'" in _wf)
 # REVIDIRANO 26.10.2026 19:58 — termin 17:30 -> 08:30 UTC: 17:30 je uz kasnjenje GitHuba (2-4 h)
 # startao nakon pocetka europskih vecernjih meceva i od 18.10. nije spremio nijedan redak.
 check("cron 30 8 * * * postoji", "- cron: '30 8 * * *'" in _wf)

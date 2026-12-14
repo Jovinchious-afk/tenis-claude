@@ -486,7 +486,11 @@ check("krivi nazivi API polja dokumentirani", "breakPointOf" in _dfsrc)
 #             svedeno na "vec je u cijeni", uputa o statistici s turnira svedena na opis
 #             (K12, r=+0,004), datumi i vikacki naslovi maknuti iz teksta, hard pravilo 2
 #             bez relativne povijesti. Clay 84792fca, grass b22b1375.
-_ERA_RULES_HASH = "bccf4742"
+#   fc3fb0a5  14.12.2026 09:29 — zimska era (revizija 13.12., P4), samo brisanje: blok tezina van,
+#             rejting (ELO/rang/omjer) = JEDNA kategorija i u pravilu za 70%+, forma x kvaliteta
+#             protivnika vise nije potvrda (hard 2 / clay 1 traze obje preostale kategorije),
+#             umor vise nije filter ni potvrda. Clay b513dd20, grass a36d3ff7.
+_ERA_RULES_HASH = "fc3fb0a5"
 
 # Verzija oblika `context_snapshot`. Do 13.09.2026 je bila doslovno upisana na 8
 # mjesta u dva testna paketa, pa je svako podizanje znacilo lov po datotekama.
@@ -1231,8 +1235,9 @@ _ph = _ph_by_tpl["ANALYSIS_PROMPT_TEMPLATE"]
 _kw = _kw_by_tpl["ANALYSIS_PROMPT_TEMPLATE"]
 for _name in _kw_by_tpl:
     check("poziv .format() na %s je pronadjen" % _name, _kw_by_tpl[_name] is not None)
-check("korisnicki predlozak ima ocekivani broj polja (100)",
-      len(_ph) == 100, "nadjeno %d" % len(_ph))
+# 14.12.2026 09:29 (zimska era): 100 -> 93, jer je blok tezina (7 polja w_*) izbacen iz prompta.
+check("korisnicki predlozak ima ocekivani broj polja (93)",
+      len(_ph) == 93, "nadjeno %d" % len(_ph))
 check("sistemski predlozak ima tocno jedno polje (pravila podloge)",
       _ph_by_tpl["_ANALYSIS_SYSTEM_TEMPLATE"] == {"surface_specific_rules"},
       "nadjeno %s" % sorted(_ph_by_tpl["_ANALYSIS_SYSTEM_TEMPLATE"]))
@@ -3530,6 +3535,11 @@ check("forma: Davis Cup meč se ne broji (ostaje samo Stockholm, poraz)",
       _f57["wins"] == 0 and _f57["losses"] == 1 and len(_f57["matches"]) == 1, str(_f57))
 _tml57 = open("scripts/update_tml_form.py", encoding="utf-8").read()
 check("TML forma 12 mj. preskače razinu D (Davis Cup)", 'tourney_level") or "") == "D"' in _tml57)
+# 14.12.2026 09:32: ATP Finals je do danas tiho padao na "ATP 250" (zagadio K18b)
+check("ATP Finals je vlastita razina (ne ATP 250); Next Gen ostaje kako je bio",
+      _df57._get_tournament_level("Nitto ATP Finals - Turin", None) == "ATP Finals"
+      and _df57._get_tournament_level("Next Gen ATP Finals - Jeddah", None) == "ATP 250"
+      and "ATP Finals" in _AL57)
 
 # ==========================================================================
 print("\n=== 58. P1/P2 — zapis odigranog, povijest tiketa, dosljednost nosa (13.12.2026 20:53) ===")

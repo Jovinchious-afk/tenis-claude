@@ -2190,6 +2190,13 @@ def _get_tournament_level(name: str, category: str = "") -> str:
         return "Davis Cup"
     if any(x in cat for x in ["qual", "quali"]) or any(x in n for x in ["qualif", "quali"]):
         return "ATP Qualifying"
+    # ATP FINALS (14.12.2026 09:32, nađeno u zimskoj reviziji): do danas nije imao pravilo pa je padao na
+    # zadnji redak "ATP 250" — svih 15 analiza Torina 2026 zapisano je kao ATP 250, pa je i model u
+    # promptu dobio krivu razinu, a K18b (hard ATP 250) brojao je 7 mečeva Finala (bez njih −5,3pp
+    # umjesto +0,5pp). Next Gen ATP Finals NAMJERNO ostaje kako je bio (drukčija pravila igre).
+    if ("finals" in cat and "next gen" not in n) or (
+            any(x in n for x in ["atp finals", "tour finals"]) and "next gen" not in n):
+        return "ATP Finals"
     if "grand slam" in cat or any(x in n for x in ["roland garros", "french open", "wimbledon",
                                                      "us open", "australian open"]):
         return "Grand Slam"

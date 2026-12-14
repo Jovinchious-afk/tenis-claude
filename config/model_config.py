@@ -81,6 +81,7 @@ DEFAULT_WEIGHTS = {
 TOURNAMENT_LEVELS = {
     "Grand Slam": 100,
     "ATP Masters 1000": 85,
+    "ATP Finals": 85,        # 14.12.2026 09:32: vlastita razina (do danas tiho "ATP 250"); prioritet kao Masters
     "ATP 500": 65,
     "Davis Cup": 60,
     "ATP 250": 45,
@@ -280,6 +281,7 @@ SURFACE_TICKET_OVERRIDES = {}
 DAILY_MATCH_LIMITS = {
     "Grand Slam":       {"today": 7, "tomorrow": 6},
     "ATP Masters 1000": {"today": 6, "tomorrow": 6},
+    "ATP Finals":       {"today": 6, "tomorrow": 6},   # 14.12.2026 09:32 (nova razina)
     "ATP 500":          {"today": 6, "tomorrow": 6},
     # Davis Cup (19.09.2026): 6 kao i ostali.
     # ISPRAVAK 19.09.2026 14:07: ovdje je pisalo "ovo je limit ANALIZE, ne tiketa".

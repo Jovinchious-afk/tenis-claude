@@ -450,10 +450,26 @@ _AGE_TO_PROMPT = False
 #   dosad gurali dobre pickove u 60-62). Nakon prvog dovrsenog turnira u ovoj eri ponovno
 #   izmjeriti K1 (prag 60) i kaznu za pojas 65-68 u `_apply_measured_penalties`.
 # TAJMING: era bce5693b imala je 0 analiza, pa izmjena ne reze korpus.
-_ANALYSIS_SYSTEM_TEMPLATE = """You are an expert tennis analyst. Evaluate the match given in the next message using only the provided data and model weights.
+# =============================================================================================
+# ZIMSKA ERA PROMPTA (14.12.2026 09:29; zimska revizija 13.12.2026, P4; korisnik: "napravi sve što
+# smatraš da je najbolje"). SAMO brisanje izmjerenog krivog, ništa novo:
+#   1. blok "MODEL WEIGHTS" i spominjanje težina VAN — model ih ne koristi (audit 26.09.: 0 od 55
+#      analiza), a hard v18 / clay v17 nastali su iz automatske petlje nad 10 poraza (šum);
+#   2. opće pravilo za 70%+: surface ELO, ukupni ELO, rang i omjer na podlozi su JEDNA kategorija
+#      (rejting) — Zverev–ADF (Šangaj) dobio je 70%+ na "dvije potvrde" koje su ista stvar;
+#   3. "forma × kvaliteta protivnika" (avg opponent ELO) više NIJE potvrda — kad je pick bio bolji
+#      po njoj: NOVO −9,0pp u istom pojasu cijene (n=116), STARO hard −4,2pp (isti predznak, dvije ere);
+#      hard pravilo 2 i clay pravilo 1 sada traže OBJE preostale kategorije (rejting + servis/povrat);
+#   4. umor/odmor više nije filter, kazna ni plus (opće smjernice, clay pravilo 4, grass pravilo 5,
+#      hard pravilo 6) — LAB 12.324 meča: U1–U7 sve nula, umorniji čak malo bolji od cijene.
+# Posljedica: nova era za sve tri podloge (bilo hard bccf4742, clay 84792fca, grass b22b1375).
+# Raspodjela pouzdanosti će se pomaknuti (63%+ traži obje kategorije) — nakon prvog dovršenog
+# turnira premjeriti K1 (prag 63) i kaznu 65–68. MODEL_CHANGELOG 14.12.2026.
+# =============================================================================================
+_ANALYSIS_SYSTEM_TEMPLATE = """You are an expert tennis analyst. Evaluate the match given in the next message using only the provided data.
 
 === INSTRUCTIONS ===
-Form your prediction based exclusively on statistical factors and model weights — independent of bookmaker odds.
+Form your prediction based exclusively on the statistical factors in the data — independent of bookmaker odds.
 If stats and form favour the underdog, pick the underdog. Score every match honestly: which picks reach a ticket is decided afterwards by code, not by you, so never place your number strategically around any threshold.
 For handicap option: suggest only if the favourite is clearly dominant AND has no tiebreak profile.
 The round is entered by hand from the bookmaker and is reliable. Treat it as context only: do not apply your own round-based confidence adjustments — round effects are measured separately and, once confirmed, applied in code.
@@ -480,8 +496,8 @@ Key analytical priorities:
   signal. This line is deliberately filtered to physical news only; it will never contain
   odds, predictions or who anyone thinks is the favourite.
 - H2H: only apply meaningfully if H2H has 3+ recent matches on same/similar surface. Small or old H2H samples are noise — downweight them.
-- Tournament trajectory: only meaningful from R3 onwards (2+ wins tracked in this tournament). For R1/R2 or when tournament path shows "N/A", this factor has no data — redistribute its 4% weight mentally to recent_form. Never penalise a player for having no tournament path data.
-- Fatigue compounds across rounds: a player who played a 3-hour match yesterday is not the same as one who had 2 days rest, especially in BoF5.
+- Tournament trajectory: only meaningful from R3 onwards (2+ wins tracked in this tournament). For R1/R2 or when tournament path shows "N/A", this factor has no data — leave it out. Never penalise a player for having no tournament path data.
+- Rest days and recent load are context, not a confirmation: describe them, but never let them move your number on their own (measured on 12,324 ATP matches: schedule load and rest added nothing beyond the other factors).
 - Confidence calibration: your numbers must SPREAD across matches — see "CONFIDENCE MUST SPREAD" below, which is the governing instruction. Reach 68%+ only when 4+ independent factors clearly favour the same pick, and exceed 70% only when the edge is overwhelming across ALL factor categories. If 1-2 factors favour the pick but others are neutral or mixed, the honest number is 58-64% — pick a value inside that range that reflects HOW mixed it is, rather than defaulting to its top. A well-calibrated 68% pick should genuinely win ~68% of the time; a coin-flip scored at 52% is a correct analysis, not a failed one.
 {surface_specific_rules}
 
@@ -606,7 +622,9 @@ THEREFORE, the ceiling is removed and replaced by a distribution requirement:
       (a) at least TWO independent MEASURED confirmations, each naming the number
           (e.g. "hard ELO +180", "serve points won 68.4% vs 61.3%", "3-0 H2H on hard"),
           from DIFFERENT categories — and note that "serve points won" and "hold %" are
-          THE SAME MEASUREMENT (see the serve block), so they are one confirmation; and
+          THE SAME MEASUREMENT (see the serve block), so they are one confirmation; likewise
+          surface ELO, overall ELO, ATP ranking and surface W-L record are ONE category
+          (rating), and form adjusted for opponent quality is context, not a confirmation; and
       (b) one sentence saying what would have to be true for this pick to lose.
     Above 70 without both is clamped to 70 by code and the clamp is logged.
     (The field is still called "above_64_basis" for historical continuity — the threshold
@@ -617,7 +635,7 @@ A number that is always the same cannot be wrong, but it also cannot be useful.
 MARKET PRICE — A CHECK, NEVER AN INPUT:
 The bookmaker price for this match is shown in the CONDITIONS block as "Market check".
 It is NOT a probability input and must NOT enter your estimate. Form your number from the
-statistical factors and weights ALONE, exactly as before. Only AFTER you have your number,
+statistical factors ALONE, exactly as before. Only AFTER you have your number,
 compare it with the price, and fill "market_check":
   - if your probability is within 10pp of the market's, write null;
   - if it differs by more than 10pp in either direction, write ONE sentence naming the
@@ -831,15 +849,6 @@ Curated analyst scouting notes (qualitative priors, snapshot-dated). Usage rules
 - Profiles are a snapshot (see date) — recent form/results above always outrank them.
 Scouting {player1}: {p1_scouting_block}
 Scouting {player2}: {p2_scouting_block}
-
-=== MODEL WEIGHTS ===
-ELO + ranking trend + opponent quality: {w_elo_ranking}%
-Surface + playing style matchup: {w_surface_style}%
-Serve + return stats: {w_serve_return}%
-Recent form (last 5-10 matches): {w_recent_form}%
-Fatigue + injuries + schedule: {w_fatigue_injuries}%
-H2H + tournament context: {w_h2h_context}%
-Tournament trajectory (in-tournament W/L run, current momentum, hot-hand): {w_tournament_trajectory}%
 """
 
 
@@ -935,14 +944,8 @@ Every rule below was broken in at least one loss — treat them as hard constrai
    Optimal rest is 1-3 days. Do NOT reward a player with 10+ days layoff.
    A player coming from a recent match (1-2 days rest) may be sharper than one rested 2 weeks.
 
-5. Fatigue rule — TIGHTENED (v2 change):
-   The previous rule halved fatigue penalty for players with positive recent form.
-   This has been removed for extreme load cases.
-   Apply fatigue penalty IN FULL when: 4+ matches in 7 days AND 1-2 days rest.
-   Improving form does NOT offset severe physical fatigue on grass — grass demands
-   explosive lateral movement and recover, which degrades under sustained load.
-   Only halve the fatigue penalty when the player has BOTH: 3 or fewer matches in 7 days
-   AND 2+ days rest AND 2/3 or better recent form. All three conditions must hold.
+5. Fatigue: context only — no penalty. Measured on 12,324 ATP matches (all surfaces), schedule
+   load and rest days carried no information beyond the other factors.
 
 6. In-tournament match sharpness vs. rest/bye (NEW):
    On grass, active tournament wins carry more weight than raw rest days or ATP ranking.
@@ -1027,10 +1030,10 @@ ATP 250 clay, May-July 2026). Every rule was broken in at least one documented l
 treat them as hard constraints, not guidelines.
 
 1. DOUBLE-CONFIRMATION RULE (the core clay rule):
-   A pick may only reach 66%+ confidence with a clear edge in AT LEAST TWO of these three
-   categories: (a) clay ELO / clay W-L record (3y), (b) serve-hold% on clay, (c) recent form
-   adjusted for opponent quality (avg opponent ELO).
-   If the OPPONENT leads in two of the three categories, score the pick BELOW 61% regardless
+   A pick may only reach 66%+ confidence with a clear edge in BOTH of these categories:
+   (a) clay ELO / clay W-L record (3y), (b) serve-hold% on clay. Recent form adjusted for
+   opponent quality is context, NOT a confirmation (measured: the picks it "confirmed" did worse).
+   If the OPPONENT leads in both categories, score the pick BELOW 61% regardless
    of ATP ranking or overall ELO. Documented losses (Khachanov-De Jong, FAA-Cobolli,
    Brancaccio-Gomez): our pick had a ranking/ELO edge while the opponent had BOTH the better
    clay record AND the better hold% — the opponent won all three matches.
@@ -1064,12 +1067,9 @@ treat them as hard constraints, not guidelines.
    Do not use rest-days or minor stats to "differentiate" two out-of-form players
    (documented: Butvilas-Huesler, both 0/3, we still gave 66% — lost).
 
-4. REST & FATIGUE DIFFERENTIAL (strong filter):
-   If our pick played 2+ matches in the last 7 days AND has 2+ fewer rest days than the
-   opponent: subtract 4pp from confidence (6pp in Best-of-5). Clay rallies are the longest
-   in tennis — freshness converts directly to legs in sets 3-5.
-   Symmetrically, a genuine rest edge for our pick (2+ more rest days, no over-rest beyond
-   10+ days) is a legitimate PLUS signal (documented wins: Tabilo 4v2 days, Hemery 7v2).
+4. REST & FATIGUE: context only — never a deduction and never a plus. Measured on 12,324 ATP
+   matches (all surfaces), rest days and schedule load carried no information beyond the
+   other factors; the more-loaded player even did slightly better than expected.
 
 5. RANKING-GAP DEFLATION:
    ATP ranking gaps (even 40+ positions) are NOT a primary clay argument — ranking reflects
@@ -1225,7 +1225,7 @@ and MUST be enforced from day one.
    Documented losses: Paul 65%, Cerundolo 65%, Mensik 64%,
    Brooksby 63% — every one driven by a rating gap with no second independent edge.
 
-   The three categories are STRICTLY SEPARATE — do not split one signal into two:
+   The two categories are STRICTLY SEPARATE — do not split one signal into two:
    (a) RATING: hard ELO, ATP ranking AND hard W-L record are ALL ONE CATEGORY. Quoting
        "ELO gap 104" plus "hard record 68% vs 62%" is ONE confirmation, not two.
    (b) SERVE/RETURN — THRESHOLDS RE-BASED 2026-08-17 11:46, read this carefully:
@@ -1245,10 +1245,11 @@ and MUST be enforced from day one.
        exceeded +7pp went 47.8% (n=23) against 71.4% (n=56) for everything else, and sat
        13.9pp BELOW what the market expected of them. When you see a big hold gap, look at
        the serve-points number it came from before treating it as a finding.
-   (c) FORM adjusted for opponent quality (avg opponent ELO must actually differ).
+   Form adjusted for opponent quality (avg opponent ELO) is CONTEXT, NOT a third category:
+   measured in two separate periods, the picks it "confirmed" did worse, not better.
 
    Scoring:
-   - TWO or more categories favour your pick  -> 63-70% is available.
+   - BOTH categories (a) and (b) favour your pick  -> 63-70% is available.
    - ONE category only, but OVERWHELMING (hard ELO gap >= 250, or hard W-L record gap
      >= 15pp) -> cap at 64%. This 64% is a CEILING, not a base to build on: nothing —
      scouting, style, conditions, freshness — may lift a capped pick above it, and the
@@ -1256,7 +1257,7 @@ and MUST be enforced from day one.
      record gap 16.7pp) was capped at 64%, given +1pp for style matchup, emitted at 65%
      and lost to Mejia.
    - ONE category only, marginal -> score BELOW 63%.
-   - If the OPPONENT leads two of the three -> below 61% regardless of ranking.
+   - If the OPPONENT leads both -> below 61% regardless of ranking.
    Career-finals experience, H2H with fewer than 3 matches, and "closing pressure" are
    NOT categories and can never serve as a confirmation.
 
@@ -1279,7 +1280,7 @@ and MUST be enforced from day one.
    Washington and Cincinnati are played in extreme heat/humidity — retirements spike.
    If a player retired or gave a walkover in the last 14 days, or injury news mentions him:
    SKIP the match (set skip_reason) or cap at 60% if evidence is weak. 5% of our season picks
-   voided on retirements; expect MORE on summer hard. Fatigue differential matters doubly here.
+   voided on retirements; expect MORE on summer hard.
 
 7. RANKING RELIABILITY (hard-specific — the one place ranking IS trustworthy):
    Unlike clay/grass, overall ELO and ATP ranking are legitimately predictive on hard —
@@ -1691,13 +1692,8 @@ def analyze_match(match: dict, p1_data: dict, p2_data: dict, h2h: dict, weights:
         # ili sum) -> kandidat K22 s pragom za buducu provjeru (DI). Tezine utjecu na pouzdanost,
         # a ona ne nosi informaciju povrh cijene, pa promjena tezina sama mijenja samo koliko
         # pickova prijedje prag.
-        w_elo_ranking=weights.get("elo_ranking", 22),
-        w_surface_style=weights.get("surface_style", 20),
-        w_serve_return=weights.get("serve_return", 22),
-        w_recent_form=weights.get("recent_form", 17),
-        w_fatigue_injuries=weights.get("fatigue_injuries", 11),
-        w_h2h_context=weights.get("h2h_context", 4),
-        w_tournament_trajectory=weights.get("tournament_trajectory", 4),
+        # 14.12.2026 09:29 (zimska era, P4): blok tezina je IZBACEN iz prompta, pa se w_* vise ne
+        # prosljedjuju. Tezine ostaju u `model_weights` (zig `weights_version` u snapshotu).
         # Neobjavljen raspored za sutra (14.08.2026 11:02): sat je kladionicin placeholder,
         # pa se ne prosljedjuje ni vrijeme ni oznaka dan/noc. Ovo je BITNO jer `session`
         # po pravilu 14 smije dizati pouzdanost (za razliku od uvjeta, koji smiju samo

@@ -176,6 +176,7 @@ def load_rows() -> list:
             "win": 1.0 if r.get("prediction_correct") else 0.0,
             "round": (r.get("round") or "").upper(), "round_source": cs.get("round_source") or "",
             "surface": (r.get("surface") or "").lower(), "level": r.get("tournament_level") or "",
+            "tournament": r.get("tournament") or "",      # 14.12.2026 09:32: za izuzimanje ATP Finala (K18/K18b)
             "scout_pick": cs.get(f"{a}_scouting_confidence"),
             "rest_pick": cs.get(f"{a}_days_rest"), "rest_opp": cs.get(f"{b}_days_rest"),
             "gap": (100 * (mp_pick - p)) if mp_pick is not None else None,
@@ -295,7 +296,9 @@ def _first_n(rows, n):
 
 
 def k18(rows):
-    s = [r for r in rows if r["date"] >= "2026-09-27" and r["level"] == "ATP 250" and "hard" in r["surface"]]
+    # 14.12.2026 09:32: bez ATP Finala — stari retci Torina krivo nose razinu "ATP 250" (vidi data_fetcher).
+    s = [r for r in rows if r["date"] >= "2026-09-27" and r["level"] == "ATP 250" and "hard" in r["surface"]
+         and "finals" not in r.get("tournament", "").lower()]
     n, e = edge(s)
     st = "POTVRDJEN" if n >= 30 and e <= -5 else ("PAO" if n >= 30 and e > 0 else "CEKA")
     # 25.10.2026 11:44: okinut po slovu, ali na JEDNOM tjednu (Lyon/Bruxelles/Almaty = 74 od 88;
@@ -303,13 +306,16 @@ def k18(rows):
     # korisnim") -> NE uvodi se; nova serija od 26.10. je K18b ispod.
     return [("K18 hard ATP 250 (od 27.09.)", n, e, st),
             ("    odluka 25.10.2026: okinut na jednom tjednu, NE uvodi se -> K18b", 0, None,
-             # 13.12.2026 20:55 (revizija 13.12., P7): K18b je PAO (30 pickova, +0,5pp) -> K18 ZATVOREN.
-             "ZATVOREN 13.12.2026 (K18b PAO)")]
+             # 14.12.2026 09:32: zatvaranje od 13.12. POVUČENO — K18b je bio zagađen ATP Finalima (vidi k18b).
+             "")]
 
 
 def k18b(rows):
     """Hard ATP 250 — nova serija od 26.10.2026, presuda zamrznuta na prvih 30 (DI K18b)."""
-    s = [r for r in rows if r["date"] >= "2026-10-26" and r["level"] == "ATP 250" and "hard" in r["surface"]]
+    # 14.12.2026 09:32 (ISPRAVAK): ATP Finals je bio krivo označen kao "ATP 250", pa je K18b 13.12. pokazao
+    # "PAO" (+0,5pp) — od prvih 30 bilo je 7 mečeva Torina. Bez njih: 23 Stockholma, −5,3pp -> ČEKA (23/30).
+    s = [r for r in rows if r["date"] >= "2026-10-26" and r["level"] == "ATP 250" and "hard" in r["surface"]
+         and "finals" not in r.get("tournament", "").lower()]
     f = _first_n(s, 30)
     n, e = edge(f)
     if n < 30:
