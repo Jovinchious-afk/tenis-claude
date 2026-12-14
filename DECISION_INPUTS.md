@@ -403,7 +403,8 @@ Ništa odavde NIJE u kodu. Svaki red ima unaprijed zapisan prag.
   - Ne otvarati bez novog izvora.
 - **14.12.2026 14:50 — višefaktorski LAB (sve varijable zajedno + kombinacije) → PADA.** Detalji su u
   "IZMJERENO 14.12.2026". Iz njega je nastao novi kandidat **K28**: favorit cijene je podcijenjen kad ga
-  statistika ne voli. Skeptik kaže SUMNJIVO, predznak je ponovljen na 2023., a u model ne ulazi.
+  statistika ne voli. Skeptik kaže SUMNJIVO, predznak je ponovljen na 2023., a u model ne ulazi. **Test A
+  na našim mečevima (15:07): −0,2pp, n=89 → nije potvrđen; ostaje samo test B.**
 
 ### K1 — pickovi ispod praga 63% tuku tržište — **POTVRĐEN 08.09.2026 12:07, UŠAO U KOD** — *04.10.2026 19:22: PRAG VRAĆEN NA 63 (korisnikova odluka); K1 se kao nalaz više NE tretira potvrđenim — nije se ponovio (vidi IZMJERENO 04.10.2026)*
 
@@ -1337,7 +1338,7 @@ protivnika = K13b, pauza 21+ = K19, Nose = K24, noćna = praćenje) sude njihovi
 novčić −0,9pp (225), pojas 1,35–1,45 −6,0pp (101), pick autsajder −6,3pp (68), tanki ELO −3,6pp
 (113), profil točke 1 za pick n=2 — tablica na Dnevnom listiću.
 
-### K28 — kad se statistika i cijena ne slažu oko favorita, favorit CIJENE je podcijenjen (14.12.2026 14:50) — KANDIDAT, skeptik SUMNJIVO
+### K28 — kad se statistika i cijena ne slažu oko favorita, favorit CIJENE je podcijenjen (14.12.2026 14:50) — KANDIDAT, skeptik SUMNJIVO — *14.12.2026 15:07: test A (naši mečevi, n=89) −0,2pp → PREDZNAK NIJE PONOVLJEN (po pragu PADA; uz ±9,9pp to je "nije potvrđeno", ne "odbačeno") — ostaje samo test B*
 
 Nađeno NAKON gledanja, u višefaktorskom LAB-u 14.12.2026 (vidi IZMJERENO 14.12.2026 ispod).
 - **Postupak:** model samo-varijable bez cijene (M3, hod naprijed, ~40 varijabli po igraču) i
@@ -1386,6 +1387,32 @@ Skeptik dodaje da je K28 bliži potvrdi postojeće kazne nego novom signalu.
   - snaga: za +4pp treba ~880 mečeva neslaganja (`snaga.py --edge 4`), što je ~3 sezone ili jedan
     pregled 2010.–2021.
 - Ulazak u model (npr. kao znak nosa) samo uz korisnikovo odobrenje i tek nakon testa B.
+
+**TEST A — ISHOD 14.12.2026 15:07** (korisnik odobrio 14.12.; definicije zapisane prije ishoda u
+`PRAGOVI_VISEFAKTORSKI_2026-12-14.md`, dodatak 15:06; skripta `r_k28_test_a.py`):
+- **Uzorak:** 643 naša riješena meča 08.08.–22.11.2026, SuperSport kvote. ELO na podlozi postoji tek od
+  08.08.
+- **Neslaganje** ELO-a na podlozi i kvote oko favorita: **n = 89**.
+- **Ishod:** favorit kvote pobijedio je 56,2%, a kvota je govorila 56,4%. Edge je **−0,21pp [−8,02, +7,04]**,
+  polovice +0,9 / −1,3pp, ROI po SuperSport kvoti −6,1%. **PADA** po pragu.
+- **Sporedno:**
+  - ukupni ELO: −3,3pp (n=102);
+  - slaganje: −0,2pp (n=554), što potvrđuje i poravnanje kvota i igrača;
+  - unutar pojasa kvote: +3,4 / −4,0 / +15,4pp, nemonotono.
+- **Čitanje:**
+  - Uz n = 89 test vidi samo predznak (najmanji vidljivi edge 12,6pp). Pravi +4pp dao bi ≤ 0 u otprilike
+    1 od 5 slučajeva.
+  - K28 zato nije odbačen, nego **nije potvrđen na našim mečevima**.
+  - I da je stvaran, SuperSport marža (ROI −6,1%) ga ovdje pojede.
+- **Skeptik v2 (14.12.2026 15:30, prva proba novog postupka): DRŽI** kao "nije potvrđeno", ne
+  "odbačeno". Njegov slijepi izračun se složio (643 / 89 / −0,21pp).
+  - **Nova slabost:** 37 od 89 neslaganja imaju razliku ELO-a manju od 30 (medijan 41, a kod
+    slaganja 133). Test A je zato uglavnom mjerio šum oko izjednačenog ELO-a, dakle zamjenski oblik,
+    a ne izvorni K28.
+  - Munar (krivi ELO do 04.10.) daje samo 2 lažna neslaganja od 89.
+  - **Njegov prijedlog za budućnost:** test A2 samo na NOVIM živim mečevima, uz unaprijed zapisan
+    uvjet razlike ELO-a ≥ 50. Na istim podacima više ne gledati.
+- Ostaje samo **test B** (tennis-data 2027. ili 2010.–2021.). Dotad K28 ne predlagati kao znak nosa.
 
 **Skripte:** `revizije/2026-12-14/skripte/r_multi_k28.py`, a za 2023. `r_multi_modeli.py --godine 2023`.
 

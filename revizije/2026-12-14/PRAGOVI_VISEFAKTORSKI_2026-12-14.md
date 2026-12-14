@@ -114,3 +114,26 @@ interval bootstrapom po turnirima.
 Iz SVIH mečeva istog pojasa cijene favorita (širina 0,025) nasumično se izvuče isti broj mečeva koliko
 ima neslaganja, 2.000 puta. **Artefakt bliskih mečeva** ako je edge nasumičnog izbora ≥ opaženog u više
 od 5% izvlačenja (na 2024.–2026. i na 2023. zasebno). Inače K28 ostaje kandidat; ništa ne ulazi u model.
+
+### Dodatak 14.12.2026 15:06 — K28 test A na NAŠIM mečevima (korisnik odobrio 14.12.2026; zapisano PRIJE ishoda)
+
+Skripta `revizije/2026-12-14/skripte/r_k28_test_a.py` (bazu samo čita). Ishod NIJE gledan; pokrenut je samo
+način `--broj` (veličina uzorka).
+
+- **Uzorak:** `analyzed_matches`, riješeni mečevi s ispravnom našom kvotom za oba igrača i s ELO-om na podlozi.
+  Bez ekipnih natjecanja, bez jednakih kvota, bez ELO-a 1500. ELO na podlozi bilježi se tek od 08.08.2026 (prije
+  toga 100% prazno, poslije 0%), pa uzorak ide 08.08.–22.11.2026: **643 meča**, sve SuperSport kvote sa
+  screenshota.
+- **Definicije:**
+  - favorit kvote = manja kvota (proporcionalni devig);
+  - ELO favorit = veći ELO **na podlozi** (`p1/p2_elo_surface` u snimci);
+  - neslaganje = to nisu isti igrač: **n = 89**.
+- **Mjera:** postotak pobjeda favorita kvote u neslaganju − prosjek njegove devigirane kvote, u pp. Interval je
+  bootstrap po turnirima, 2.000 izvlačenja.
+- **Odluka (prvi redak ispisa):** **PREDZNAK PONOVLJEN** ako je edge > 0, **PADA** ako je edge ≤ 0.
+- **Snaga:** n = 89 → interval ±9,9pp, najmanji vidljivi edge 12,6pp. Test vidi SAMO PREDZNAK. Nije potvrda i
+  ne može dati ulazak u model.
+- **Sporedno (ne odlučuje):** ukupni ELO umjesto ELO-a na podlozi; slaganje kao usporedba; razlika unutar
+  pojasa kvote; polovice po datumu; ROI po SuperSport kvoti.
+- **Ograda unaprijed:** do 04.10.2026 dio ELO-a je bio krivo spojen (Munar = Jay Clarke), pa je dio
+  "neslaganja" iz rujna možda kvar imena, a ne stvarno neslaganje.

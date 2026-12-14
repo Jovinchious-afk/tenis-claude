@@ -17,6 +17,9 @@ disable-model-invocation: true
    - Prompt dirnut → nova era; premjeri duljinu odgovora naspram `_ANALYSIS_MAX_TOKENS`.
 4. **Kandidati (K#)** mijenjani ili izmjereni → `DECISION_INPUTS.md` sekcija 0a (ishod, prag,
    datum i vrijeme).
+   Ako ga je skeptik ocijenio (od 14.12.2026 15:28):
+   - u `revizije/SKEPTIK_ZAPISNIK.md` upiši kasniji ishod i "u skladu";
+   - osvježi "Stanje kalibracije".
 5. **`BACKLOG.md`:**
    - "zadnje ažurirano" u zaglavlju;
    - novi unos na vrh "NAPRAVLJENO — dnevnik": `### DD.MM.GGGG HH:MM — kratki naslov`, pa

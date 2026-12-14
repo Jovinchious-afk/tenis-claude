@@ -17,6 +17,8 @@ izvještaj u `revizije/`.
 - Dug ili neuredan zahtjev → `/oblikuj` (jasan zadatak + potvrda) prije rada.
 - Svako mjerenje (je li nešto stvarno) → `/mjerenje`. Nalaz prije upisa u
   `DECISION_INPUTS.md` → subagent `skeptik`.
+  - Od 14.12.2026 je v2: prvo sam računa, a tvoje brojke dobiva ispod crte "OPIS POZIVATELJA".
+  - Presude i kasniji ishodi vode se u `revizije/SKEPTIK_ZAPISNIK.md`.
 - Na kraju → `/kraj-sesije` (sat, testovi, changelog, BACKLOG, memorija).
 
 ## Pravila

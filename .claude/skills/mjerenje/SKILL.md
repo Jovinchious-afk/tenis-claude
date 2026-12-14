@@ -45,6 +45,12 @@ Nijedan korak se ne preskače. Na kraju ide izvještaj u formatu ispod.
 
 ## 3. Je li stvarno
 
+- Gotove provjere (14.12.2026 15:28) računa jedna naredba:
+  `python c:/Users/jovin/Desktop/Tenis Claude/.claude/skills/mjerenje/scripts/provjere.py --datoteka X.pkl --ishod won --cijena p --skupina flag --klaster turnir --datum datum`
+  - Daje edge s intervalom po turnirima, polovice, ROI, snagu, isti pojas cijene, permutaciju po
+    pojasu i monotonost (`--x`).
+  - Holm i BH: `--p-vrijednosti 0.01,0.04`.
+  - Naša baza samo za čitanje: `scripts/baza_citaj.py` (izlaz samo u `.cache/`).
 - Koliko je testova napravljeno? Holm ili BH korekcija; napiši koliko lažnih nalaza se očekuje
   slučajno.
 - Polovice (vremenski) i ere: isti predznak? To je bolje predviđalo ishod kapije od P-vrijednosti.
@@ -57,7 +63,15 @@ Nijedan korak se ne preskače. Na kraju ide izvještaj u formatu ispod.
 
 ## 4. Prije upisa
 
-- Pokreni subagent `skeptik` s kratkim opisom nalaza, brojkama i putem do skripte.
+- Pokreni subagent `skeptik` (v2 od 14.12.2026 15:28) u obliku iz `.claude/agents/skeptik.md`:
+  1. TVRDNJA bez brojki;
+  2. PRAG (put i vrijeme upisa);
+  3. PODACI I SKRIPTE;
+  4. PITANJA;
+  5. tek ispod crte "=== OPIS POZIVATELJA (čitaj tek nakon svog izračuna) ===" brojke i tumačenje.
+  Skeptik prvo sam računa. Napada u oba smjera, pa ga treba pozvati i kad je ishod "nula".
+- Njegov "REDAK ZA ZAPISNIK" odmah upiši u `revizije/SKEPTIK_ZAPISNIK.md`, i kad je presuda
+  nepovoljna.
 - Upis u `DECISION_INPUTS.md` (novi K broj ili ishod postojećeg) s pragom zapisanim prije
   podataka; ako se mjeri uživo, dodaj ga u `scripts/measure_candidates.py`.
 - U model ne ulazi ništa bez korisnikova odobrenja.

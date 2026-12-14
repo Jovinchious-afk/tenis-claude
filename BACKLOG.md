@@ -6,7 +6,7 @@ danima, jednostavnim jezikom). Brojke, obrazloženja i tehnički detalji su u
 (dalje: DI).
 
 **Pravilo:** na kraju svake radne sesije ovdje se dopiše što smo napravili i ažurira se
-popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 14.12.2026 14:51.
+popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 14.12.2026 15:30.
 
 **Jedna naredba za sve zakazane provjere kandidata:** `python scripts/measure_candidates.py`
 (čita bazu, ništa ne mijenja; kaže za svakog kandidata ČEKA / POTVRĐEN / PAO).
@@ -20,7 +20,7 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 
 | što | kada / uvjet | ishod | gdje |
 |---|---|---|---|
-| **K28 — favorit cijene je podcijenjen kad ga statistika ne voli** (višefaktorski LAB 14.12.2026, kandidat; skeptik SUMNJIVO) | **test A** (naši živi mečevi, ELO favorit ≠ favorit SuperSport kvote, ~100 neslaganja = samo predznak): **tek uz tvoje odobrenje**; **test B**: tennis-data 2027. (kad osvježiš datoteke, ~3 sezone) ili 2010.–2021. ako ih ručno skineš | B prolazi: edge ≥ +2pp, interval iznad 0, obje polovice +, ROI po prosječnoj kvoti > 0; pada: ≤ 0. Na povijesti 2024.–26. +4,0pp (n=779), 2023. (prag unaprijed) +6,8pp (n=340), permutacija 1,9% / 0,1%. Ne ulazi u model bez tvog odobrenja | DI K28; `revizije/2026-12-14/VISEFAKTORSKI_2026-12-14.md`; `r_multi_k28.py` |
+| **K28 — favorit cijene je podcijenjen kad ga statistika ne voli** (višefaktorski LAB 14.12.2026, kandidat; skeptik SUMNJIVO) | ~~**test A**~~ **NAPRAVLJEN 14.12.2026 15:07 (tvoje odobrenje): n=89, −0,2pp [−8,0, +7,0] → predznak NIJE ponovljen (nije potvrđeno, nije odbačeno; ROI po SuperSportu −6,1%)**; ostaje **test B**: tennis-data 2027. (kad osvježiš datoteke, ~3 sezone) ili 2010.–2021. ako ih ručno skineš | B prolazi: edge ≥ +2pp, interval iznad 0, obje polovice +, ROI po prosječnoj kvoti > 0; pada: ≤ 0. Na povijesti 2024.–26. +4,0pp (n=779), 2023. (prag unaprijed) +6,8pp (n=340), permutacija 1,9% / 0,1%. Ne ulazi u model bez tvog odobrenja | DI K28; `revizije/2026-12-14/VISEFAKTORSKI_2026-12-14.md`; `r_multi_k28.py` |
 | ~~**TVOJ KORAK — migracija + push (provedba zimske revizije 14.12.2026)**~~ **NAPRAVLJENO 14.12.2026: push 10:52 (069f079 → 66de8bc, master); migraciju si pokrenuo, a provjera čitanjem baze (14.12.2026, između 14:34 i 14:40) potvrdila je točke 1–3** (oba stupca postoje; 805 nogu ima izvor: 799 "model" i 6 "nos-autsajder", isto koliko ima bilježaka; `tickets_povijest` postoji). Točka 4 se čitanjem ne da vidjeti, ali cijeli blok ide kao jedna transakcija pa je gotovo sigurno prošla, a kod radi i bez nje | **ODMAH / prije ~28.12.** | (1) Supabase SQL Editor: CIJELI blok "MIGRACIJA 13.12.2026" s kraja `database/schema.sql` — **od 14.12. 10:32 ima 4 točke** (stupci, stare noge, `tickets_povijest`, status "zamijenjen"); (2) napiši "push" -> grana `zima-2026-12` ide u master (dok se ne pushne, dnevni run radi po starom; P3 mora biti živ prije United Cupa). Neovisni QA našao 2 propusta, oba popravljena 14.12. 10:27–10:35 (dio F završne revizije) | `revizije/2026-12-13/ZAVRSNA_REVIZIJA_2026-12-14.md` dio E |
 | **Trava: uskladiti pravilo 4 ("rest paradox") s pravilom 5 (umor samo kontekst)** (QA 14.12.2026) | **svibanj 2027., prije prvog meča na travi** | pravilo 4 nagrađuje 1–3 dana odmora, a pravilo 5 (zimska era) kaže da odmor ne nosi informaciju (LAB, 12.324 meča). Prijedlog: pravilo 4 maknuti ili svesti na "samo kontekst" — nova grass era + jedan živi poziv na travnatom meču (CLAUDE.md pravilo 6). Do tada nema nijednog meča na travi, pa proturječje ništa ne kvari | `agent/predictor.py` (grass pravila 4 i 5); MODEL_CHANGELOG 14.12.2026 10:38 |
 | ~~**TVOJ "PROVEDI" — zimska revizija 13.12.2026**~~ **PROVEDENO 14.12.2026 na grani zima-2026-12** (P1, P2, P3, P4, P5, ATP Finals, P7; P6 NE — simulacija) | **tvoje odluke 13.12. (druga poruka):** P1 najveći prioritet; P2 = (a) + evidentirani override; United Cup van kao i Davis Cup (povijest se čuva odvojeno); K20/Intuicija se dalje trenira u sjeni uz iskrenu procjenu (vidi revizija, dodatak 2). Implementacija tek nakon zajedničke odluke o redoslijedu | **P1** zapis "što smo igrali" (nos-autsajder u bazi + prikaz + K27b brojanje) · **P2** nos-autsajder ne smije protiv picka koji je nos POTVRDIO (izbor a/b/c) · **P3** Davis Cup van (+ tvoj odgovor: i United Cup?) · **P4** zimska era prompta (samo brisanje) · **P5** AO snimanje kvota (do ~15.01.) · **P6** value bonus van · **P7** registar (K20 zamrznuti, K18 i K14 zatvoriti, K13 oznaka) · **P8** LL/Q bilježiti · **P9** `/security-review` | `revizije/2026-12-13/DESIGN_DOC_2026-12-13.md`, `CHECKLIST`, `GOAL`, `QA` |
@@ -59,6 +59,15 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 
 ## ČEKA — ideje i popravci bez roka
 
+- ~~**Skeptik v2 (prijedlog 14.12.2026 15:07, čeka tvoj znak):**~~ **PROVEDENO 14.12.2026 (tvoj "istančaj skeptika sa svim preporukama") — vidi NAPRAVLJENO.**
+  - **Bilježenje presuda:** tablica "presuda → što se kasnije dogodilo", da se vidi predviđa li SUMNJIVO
+    stvarno pad.
+  - **Prvo sam računa:** dobiva samo putove i prag zapisan unaprijed, a moj opis tek nakon svog izračuna.
+  - **Gotovi alati:** permutacija po pojasu cijene, bootstrap po turnirima, snaga i polovice, da provjere
+    pokreće sam.
+  - **Nove pouke u popisu:** isti turnir u povijesti (curenje TML-a), krive razine (Finals kao 250),
+    "PADA ≠ ODBAČENO", slaba snaga log-gubitka za rijetki signal, broj pogleda na iste podatke.
+  - Kod: `.claude/agents/skeptik.md`. Model predviđanja se ne dira.
 - ~~**Push na GitHub**~~ — **NAPRAVLJENO 18.10.2026** (tvoje odobrenje; commiti b57c0eb, 416a42f i
   TML commit). Push mijenja kod za idući ručni dnevni run i Streamlit. CI s testovima ne postoji
   (nijedan workflow se ne pokreće na push), pa se testovi vrte lokalno prije pusha. Povratak:
@@ -170,6 +179,56 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 ---
 
 ## NAPRAVLJENO — dnevnik
+
+### 14.12.2026 15:30 — Skeptik v2: zapisnik presuda, slijepi izračun, gotovi alati, nove pouke (model netaknut)
+
+Tvoj "istančaj skeptika sa svim preporukama". Skeptik ostaje čuvar na vratima: ne mijenja pickove, ali
+ništa ne ulazi u model bez njega i tvog odobrenja. Što je novo:
+- **Zapisnik presuda** `revizije/SKEPTIK_ZAPISNIK.md`:
+  - 11 presuda od 04.10. do danas, sa svojim izvorima;
+  - stanje kalibracije: od 3 presude s poznatim kasnijim ishodom sve 3 su u skladu, a nijedan SUMNJIVO
+    nije kasnije potvrđen;
+  - u sva 4 pregleda revizija našao je greške ili preglasne tvrdnje prije upisa.
+- **Prvo sam računa:** poziv ima tvrdnju, prag, podatke i pitanja. Moje brojke stoje tek ispod crte
+  "OPIS POZIVATELJA", a on ih čita nakon svog izračuna.
+- **Napada u oba smjera:** traži i lažnu "nulu", ne samo lažni nalaz.
+- **Gotovi alati** (`.claude/skills/mjerenje/scripts/`):
+  - `provjere.py`: jednim pozivom daje edge s intervalom po turnirima, polovice, ROI, snagu, isti pojas
+    cijene, permutaciju po pojasu, monotonost te Holm/BH. Ima samotest; na K28 daje iste brojke kao moje
+    skripte.
+  - `baza_citaj.py`: Supabase samo GET, a izlaz smije biti samo u `.cache/`.
+- **Nove pouke u uputama:**
+  - curenje istog turnira;
+  - krive razine (Finals upisan kao 250);
+  - tiho krivi ELO;
+  - snimka koja se prepisuje;
+  - "PADA nije ODBAČENO";
+  - proxy nije test;
+  - rijedak signal i log-gubitak;
+  - broj pogleda na iste podatke.
+- **Pravila rada:** novi oblik poziva i upis u zapisnik su u `/mjerenje` (koraci 3 i 4), `/kraj-sesije`
+  (korak 4) i `CLAUDE.md`.
+- **Proba na K28 testu A:**
+  - skeptik je radio po novom postupku i njegov se slijepi izračun složio s mojim (643 / 89 / −0,21pp);
+  - sam je našao novu slabost: 37 od 89 neslaganja su mečevi s gotovo izjednačenim ELO-om;
+  - presuda: DRŽI kao "nije potvrđeno".
+- **Gdje:**
+  - `.claude/agents/skeptik.md`;
+  - `.claude/skills/mjerenje/SKILL.md` i `scripts/provjere.py`, `scripts/baza_citaj.py`;
+  - `.claude/skills/kraj-sesije/SKILL.md`;
+  - `revizije/SKEPTIK_ZAPISNIK.md`.
+
+### 14.12.2026 15:07 — K28 test A na našim mečevima: predznak nije ponovljen (samo mjerenje)
+
+Tvoje odobrenje: "možeš pokrenuti našu prvu K28 provjeru na našim podacima".
+- **Što:** ELO favorit (podloga) ≠ favorit SuperSport kvote. 643 naša meča od 08.08. do 22.11., od toga
+  89 neslaganja. Definicije i prag su zapisani prije ishoda.
+- **Ishod:** favorit kvote pobijedio je 56,2%, a kvota je govorila 56,4%. Edge je −0,2pp [−8,0, +7,0].
+  **PADA po pragu**, ali uz n=89 to znači "nije potvrđeno", ne "odbačeno".
+- I da je K28 stvaran, SuperSport marža ga ovdje pojede (ROI −6,1%). Ostaje samo test B na novim
+  tennis-data mečevima.
+- **Gdje:** `revizije/2026-12-14/skripte/r_k28_test_a.py`, DI K28 "TEST A — ISHOD", pragovi u
+  `PRAGOVI_VISEFAKTORSKI_2026-12-14.md` (dodatak 15:06).
 
 ### 14.12.2026 14:51 — Višefaktorska analiza, provjera Supabasea i buđenje baze (model predviđanja netaknut)
 
