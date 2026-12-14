@@ -11,6 +11,14 @@ zabilježiti izmjenu u `MODEL_CHANGELOG.md`.
 
 ## 1. Ulazi u ODLUKU — analiza (prompt, ~13.800 tokena, od 08.09.2026 u DVA dijela)
 
+**Od 14.12.2026 09:29 (era hard fc3fb0a5, clay b513dd20, grass a36d3ff7; zimska revizija P4):**
+- blok TEŽINA više nije u promptu (tablica postotaka ispod je povijesna; težine ostaju u
+  `model_weights`, ali ih model ne vidi);
+- rejting (ELO, rang, omjer na podlozi) je JEDNA kategorija;
+- forma × kvaliteta protivnika i umor više nisu potvrda ni filter.
+
+Fiksni dio prompta je cache 8.260 tokena (živi poziv 14.12.: 2.012 izlaznih od 4.000).
+
 **Od 27.09.2026 12:16 (era bccf4742):** fiksni dio 8.207 tokena (izmjereno živim pozivom). Pravilo o domaćem terenu svedeno je na "već je u cijeni", a statistika s ovog turnira služi samo za opis (K2, K12).
 
 **Od 08.09.2026 12:07 prompt je podijeljen** radi kesiranja (`rules_hash` `61999517`):
@@ -364,6 +372,35 @@ nije razlikovala potvrđeno od palog — ponovljivost predznaka jest.
 ## 0a. REGISTAR KANDIDATA — nalazi koji čekaju potvrdu
 
 Ništa odavde NIJE u kodu. Svaki red ima unaprijed zapisan prag.
+
+### STANJE 14.12.2026 09:35 — provedba zimske revizije (revizije/2026-12-13/, MODEL_CHANGELOG 14.12.)
+
+- **K14 Davis Cup — ZATVOREN, neaktivan.** Korisnik je 13.12.2026 isključio sva ekipna natjecanja (Davis
+  Cup, United Cup, BJK Cup, ATP Cup, Laver Cup) iz modela, predikcija, tiketa, učenja i mjerenja.
+  Dosegnuto je samo 5 od potrebnih 20 riješenih mečeva. Povijesni retci ostaju u bazi.
+- **K18 / K18b — ISPRAVAK.** Revizija 13.12. krivo je zaključila "K18b PAO (+0,5pp), K18 zatvoriti":
+  7 od prvih 30 bili su mečevi ATP Finala s krivom razinom "ATP 250" (od 14.12. vlastita razina "ATP
+  Finals"). Bez njih K18b = 23 Stockholma, **−5,3pp → ČEKA (23/30)**, prag nepromijenjen. K18 ostaje
+  kakav jest (odluka 25.10.: ne uvodi se).
+- **K20 Intuicija:**
+  - n=363, r −0,033. Uz pravi učinak kakav prior ima na povijesti (r ≈ 0,034) šansa prolaza na 600 je ~1,7%.
+  - **Korisnik 13.12.: nastaviti razvoj i treniranje u sjeni.** Prag se ne mijenja, a podaci i evidencija
+    se čuvaju.
+  - Vrijednost može dobiti samo s novim ulazom koji cijena nema.
+- **K25 test B:** 240 od ~700 ATP mečeva od 19.10. → realno kraj veljače 2027.
+- **K27 / K27b / K27c (nos-odluka):**
+  - od 14.12. nos-autsajderi se broje iz NOGU TIKETA (`ticket_matches`), ne iz snimke, jer je snimku
+    prepisivala ponovna analiza (13 od 39 od 09.11.);
+  - **K27b zamrznut 13.12.2026** (5 nogu, +3,9pp);
+  - **K27c** je nova serija od 14.12.2026 pod pravilom P2 (nos-autsajder ne igra protiv picka koji je
+    nos POTVRDIO). Isti prag: 30 nogu, ≥ +5pp potvrđen, ≤ −5pp prijedlog `NOS_AUTSAJDER_ON=False`;
+  - simulacija 27.09.–22.11.: s P2 28/7/+23%, bez P2 33/8/+40% (jedan tiket razlike).
+- **K13** (detektor v1) ispis je "ZAGAĐEN — vidi K13c".
+- **Odbačeno 13.12.2026 (LAB, pragovi unaprijed):**
+  - Q (kvalifikant) +0,5pp ±2;
+  - tie-break preokreti +0,2pp ±2 (osobina postoji, r 0,28, ali ne tuče kvotu);
+  - LL i "brzina odgovara" nisu potvrđeni (LL 2022–24 −3,0pp n=359; T6b unutar podloge +1,4pp).
+  - Ne otvarati bez novog izvora.
 
 ### K1 — pickovi ispod praga 63% tuku tržište — **POTVRĐEN 08.09.2026 12:07, UŠAO U KOD** — *04.10.2026 19:22: PRAG VRAĆEN NA 63 (korisnikova odluka); K1 se kao nalaz više NE tretira potvrđenim — nije se ponovio (vidi IZMJERENO 04.10.2026)*
 

@@ -241,7 +241,7 @@ nos-autsajderom).
   - Na proljeće razmotriti spajanje s nos-odlukom (vidi revizija, dodatak 2): danas imamo četiri
     "nosa" (Intuicija, Nose, nos-ploča, nos-odluka) koji uče na istim podacima.
   - Mail 15.01. stiže sam.
-- **K18 zatvoriti** (K18b PAO: 30 mečeva, +0,5pp).
+- ~~K18 zatvoriti (K18b PAO)~~ **ISPRAVAK 14.12.2026:** K18b je bio zagađen ATP Finalima (krivo označeni kao "ATP 250"); bez njih 23/30, −5,3pp → čeka.
 - **K13:** `measure_candidates.py` piše "POTVRDJEN" za zagađeni K13 (detektor v1). Promijeniti u
   "ZAGAĐEN — vidi K13c".
 - **K14 zatvoriti** (P3).

@@ -16,6 +16,74 @@ dnevnik napravljenog jednostavnim jezikom. Dopunjava se na kraju svake radne ses
 
 ---
 
+## 2026-12-14 09:35 — Provedba zimske revizije: zapis oklada i povijest tiketa (P1), dosljednost nosa (P2), ekipna natjecanja van (P3), AO snimanje (P5), zimska era prompta (P4), ATP Finals razina; NOVE ERE hard fc3fb0a5 / clay b513dd20 / grass a36d3ff7
+
+**Povod:** zimska revizija 13.12.2026 (`revizije/2026-12-13/`) i korisnikov "kreni s implementacijom,
+napravi sve što smatraš da je najbolje" (13.12.2026). Odluke: P1 najveći prioritet, P2 opcija (a) s
+evidentiranim overrideom, United Cup van kao i Davis Cup, Intuicija ostaje u sjeni. Rad na grani
+`zima-2026-12` (commiti 51321e8, 00b7f05, 04bd4c0, d356d94, cc505af).
+
+**Što je napravljeno:**
+- **P1 — što smo stvarno igrali** (13.12.2026 20:48):
+  - noga tiketa nosi `pick_source` (model / nos-autsajder) i `model_pick`;
+  - ponovna analiza više ne briše trag nosa (`nos_odluka_povijest`, `nos_na_tiketu_prvo`);
+  - stari tiket se prije brisanja arhivira u `tickets_povijest`;
+  - listić, arhiva, mail i write-up prikazuju "NOS-AUTSAJDER" umjesto "model's lean, NO SELECTION";
+  - K27b broji iz nogu tiketa (sada 5 nogu, +3,9pp; zamrznut) + nova serija K27c od 14.12.;
+  - Model statistike: oklade po izvoru;
+  - migracija u `database/schema.sql`; **kod radi i prije nje**.
+- **P2 — nos ne igra protiv vlastite potvrde** (20:46/20:55): nos-autsajder se ne stvara kad je nos
+  modelov pick označio POTVRDI. Prekidač je `NOS_AUTSAJDER_PROTIV_POTVRDI` (False = P2 aktivan).
+  Simulacija 27.09.–22.11.:
+  - s P2: 28 tiketa / 7 dobitnih / ROI +23%;
+  - bez P2: 33 / 8 / +40%;
+  - razlika je jedan tiket, ali smjer nije u korist P2. Zapisano iskreno; mjeri se K27c.
+- **P3 — ekipna natjecanja van** (20:43): Davis Cup, United Cup, BJK Cup, ATP Cup i Laver Cup.
+  - `NEVER_ANALYZED_LEVELS`; `_is_main_tour` iz iste politike;
+  - forma bez `rankId` 5, sezonske pobjede bez 5, TML forma bez razine D;
+  - učenje nosa i Intuicije, mjerenja i Model statistike preskaču ekipne retke;
+  - jedan popis imena: `utils.helpers.TEAM_EVENT_KEYWORDS`; povijest se ne briše; K14 se ne provodi.
+- **P5 — Australian Open** (20:56): `market_close.yml` + termini 20:30 i 03:30 UTC (uz kašnjenje
+  GitHuba hvataju dnevnu i večernju sesiju u Melbourneu). Izvan 15.01.–02.02.2027 izlaze odmah, uz 0 kredita.
+- **P4 — zimska era prompta** (14.12.2026 09:29), samo brisanje:
+  - blok težina van;
+  - rejting (ELO/rang/omjer na podlozi) je JEDNA kategorija i u pravilu za 70%+;
+  - forma × kvaliteta protivnika više nije potvrda (hard 2 i clay 1 traže obje preostale kategorije;
+    izmjereno NOVO −9,0pp, STARO −4,2pp);
+  - umor više nije filter, kazna ni plus (LAB 12.324: nula).
+  Nove ere: **hard fc3fb0a5, clay b513dd20, grass a36d3ff7** (bile bccf4742 / 84792fca / b22b1375).
+  **Jedan živi poziv** (Zverev–Medvedev, Finals SF):
+  - valjan JSON iz prvog pokušaja;
+  - 2.012 / 4.000 izlaznih tokena, cache 8.260;
+  - pick Zverev 61 (stara analiza 58); odjeljci slijede nova pravila.
+  Izlaz je u `revizije/2026-12-13/zivi_poziv/`.
+- **ATP Finals vlastita razina** (09:32): do danas je tiho padao na "ATP 250". Svih 15 analiza Torina
+  2026 nosi krivu razinu, a model je u promptu dobio "ATP 250". K18/K18b ga sada izuzimaju.
+
+**Što NIJE napravljeno, s razlogom:**
+- **P6 (value bonus van):** simulacija bez bonusa daje iste tikete (28/7, +23%), ali edge nogu +8,7pp
+  umjesto +10,7pp. Unaprijed zapisani uvjet "jednako ili bolje" nije ispunjen, pa bonus ostaje.
+- **Kazna −5 za autsajdera** ostaje.
+- **P8 (LL/Q bilježenje)** i **P9 (sigurnosni pregled)** ostaju za kasnije.
+
+**ISPRAVAK REVIZIJE 13.12.:**
+- Tvrdnja "K18b PAO (30, +0,5pp) → K18 zatvoriti" bila je kriva: 7 od tih 30 bili su mečevi ATP Finala
+  s krivom razinom.
+- Bez njih: 23 Stockholma, **−5,3pp → K18b ČEKA (23/30)**. Odlučit će prvih 7 hard 250 pickova u
+  siječnju. K18 ukupno bez Finala: −6,2pp (n=114).
+
+**Posljedice:**
+- Nova era reže korpus: K1 (prag 63) i kaznu 65–68 premjeriti nakon prvog dovršenog turnira u eri
+  fc3fb0a5.
+- 63%+ na hardu sada traži obje kategorije, pa će pickova iznad praga vjerojatno biti manje.
+- Testovi: oba paketa prolaze (3 provjere za Davis Cup i provjera crona namjerno okrenute; žig ere
+  fc3fb0a5; predložak 93 polja).
+- **Korisnik treba:**
+  1. pokrenuti migraciju 13.12.2026 iz `database/schema.sql`;
+  2. odobriti spajanje grane u master i push. Dok push ne prođe, dnevni run radi po starom.
+
+---
+
 ## 2026-11-08 17:29 — Zatvaranje dana: kazne, prag 63 i bodovanje ZADRŽANI (komentari u kodu), plan za prosinac, sažetak svih izmjena 08.11.; model, prompt i era NEPROMIJENJENI
 
 **Povod:** korisnik je nakon provjere (Dodatak 2 revizije, DI "IZMJERENO 08.11.2026 17:19") rekao

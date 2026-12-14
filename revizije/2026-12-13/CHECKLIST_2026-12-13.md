@@ -104,7 +104,7 @@ je preporučeni (najveći učinak i najmanji rizik prvo).
 
 ## P7 — registar
 
-- [ ] DI: K20 "zamrznut" (razlog: snaga testa, točka 6.1 izvještaja), K18 zatvoren, K25 rok.
+- [ ] DI: K20 "zamrznut" (razlog: snaga testa, točka 6.1 izvještaja), K25 rok. (K18 se NE zatvara — ispravak 14.12.: K18b čeka 23/30.)
 - [ ] `scripts/measure_candidates.py`: oznaka K13 "ZAGAĐEN — vidi K13c".
 - [ ] BACKLOG "ČEKA" osvježiti.
 

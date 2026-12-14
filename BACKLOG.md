@@ -6,7 +6,7 @@ danima, jednostavnim jezikom). Brojke, obrazloženja i tehnički detalji su u
 (dalje: DI).
 
 **Pravilo:** na kraju svake radne sesije ovdje se dopiše što smo napravili i ažurira se
-popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 13.12.2026 20:36.
+popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 14.12.2026 09:38.
 
 **Jedna naredba za sve zakazane provjere kandidata:** `python scripts/measure_candidates.py`
 (čita bazu, ništa ne mijenja; kaže za svakog kandidata ČEKA / POTVRĐEN / PAO).
@@ -20,10 +20,11 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 
 | što | kada / uvjet | ishod | gdje |
 |---|---|---|---|
-| **TVOJ "PROVEDI" — zimska revizija 13.12.2026** (samo analiza, ništa nije mijenjano) | **tvoje odluke 13.12. (druga poruka):** P1 najveći prioritet; P2 = (a) + evidentirani override; United Cup van kao i Davis Cup (povijest se čuva odvojeno); K20/Intuicija se dalje trenira u sjeni uz iskrenu procjenu (vidi revizija, dodatak 2). Implementacija tek nakon zajedničke odluke o redoslijedu | **P1** zapis "što smo igrali" (nos-autsajder u bazi + prikaz + K27b brojanje) · **P2** nos-autsajder ne smije protiv picka koji je nos POTVRDIO (izbor a/b/c) · **P3** Davis Cup van (+ tvoj odgovor: i United Cup?) · **P4** zimska era prompta (samo brisanje) · **P5** AO snimanje kvota (do ~15.01.) · **P6** value bonus van · **P7** registar (K20 zamrznuti, K18 i K14 zatvoriti, K13 oznaka) · **P8** LL/Q bilježiti · **P9** `/security-review` | `revizije/2026-12-13/DESIGN_DOC_2026-12-13.md`, `CHECKLIST`, `GOAL`, `QA` |
+| **TVOJ KORAK — migracija + push (provedba zimske revizije 14.12.2026)** | **ODMAH / prije ~28.12.** | (1) Supabase SQL Editor: blok "MIGRACIJA 13.12.2026" s kraja `database/schema.sql`; (2) napiši "push" -> grana `zima-2026-12` ide u master (dok se ne pushne, dnevni run radi po starom; P3 mora biti živ prije United Cupa) | `revizije/2026-12-13/ZAVRSNA_REVIZIJA_2026-12-14.md` dio E |
+| ~~**TVOJ "PROVEDI" — zimska revizija 13.12.2026**~~ **PROVEDENO 14.12.2026 na grani zima-2026-12** (P1, P2, P3, P4, P5, ATP Finals, P7; P6 NE — simulacija) | **tvoje odluke 13.12. (druga poruka):** P1 najveći prioritet; P2 = (a) + evidentirani override; United Cup van kao i Davis Cup (povijest se čuva odvojeno); K20/Intuicija se dalje trenira u sjeni uz iskrenu procjenu (vidi revizija, dodatak 2). Implementacija tek nakon zajedničke odluke o redoslijedu | **P1** zapis "što smo igrali" (nos-autsajder u bazi + prikaz + K27b brojanje) · **P2** nos-autsajder ne smije protiv picka koji je nos POTVRDIO (izbor a/b/c) · **P3** Davis Cup van (+ tvoj odgovor: i United Cup?) · **P4** zimska era prompta (samo brisanje) · **P5** AO snimanje kvota (do ~15.01.) · **P6** value bonus van · **P7** registar (K20 zamrznuti, K18 i K14 zatvoriti, K13 oznaka) · **P8** LL/Q bilježiti · **P9** `/security-review` | `revizije/2026-12-13/DESIGN_DOC_2026-12-13.md`, `CHECKLIST`, `GOAL`, `QA` |
 | ~~**TVOJ "PROVEDI" — revizija 08.11.2026**~~ | **PROVEDENO 08.11.2026 16:44** (tvoj "napravi predloženo" + "nos mora dobiti moć odluke") | P1 vijesti (svi označeni naslovi, detektor v3, K13b zagađen → K13c) · P2 popis "samo analiza" po pouzdanosti + ispis jučerašnjih nogu · P3 H2H se sprema (izvor TML tek u prosincu) · P5 tablica rundi i nos-odluke na listiću · P6 upozorenje na kvote bez marže. NIJE: P2b (ponovna analiza ostaje); P4 "jutro" nije zaseban kandidat nego naučeni znak nosa | MODEL_CHANGELOG 08.11.2026 16:38 |
 | ~~**PRVA SESIJA NAKON STOCKHOLMA**~~ (dogovoreno 08.11.2026 17:30) — **NAPRAVLJENO 13.12.2026 u zimskoj reviziji** (kasnilo 4 tjedna); nalazi GPT-astre nisu stigli | čim završi Stockholm (~15.11.) | popis u `revizije/2026-11-08/SVE_PROMJENE_2026-11-08.md`, točka 5: prvi run s nosom (redak "Nos-odluka" u GitHub ispisu: težine učitane, preko/ispod praga, nos-autsajder), "nos dodao / maknuo" po danima, `measure_candidates.py --only K27` i `--only K13c`, **K20 mail 15.11. (javiti stanje Intuicije)**, nalazi GPT-astre | isti dokument, točka 6: kako vratiti nos |
-| **PROSINAC — kazna za autsajdera i value bonus → znak nosa** (tvoj "napravi to što predlažeš", 08.11.2026 17:30) — **13.12.: revizija predlaže kaznu ostaviti, value bonus maknuti (P6), bez novog znaka; čeka tvoj "provedi"** | zimska pauza (prosinac 2026.), zajedno s čišćenjem prompta | (1) fiksna kazna −5 za tržišnog autsajdera (`predictor`) → naučeni znak nosa `pick_autsajder`; (2) value bonus u `_score_combo` → maknuti ili znak nosa po pojasu kvote (veza s K10b); (3) točan H2H iz TML-a kao kandidat za znak. Svaka izmjena samo uz simulaciju hodom naprijed na svim tjednima do tada i tvoje odobrenje. Danas: autsajder −5 ≈ 0 (+5,4pp n=19 / −1,6pp n=44); value potiče kvote ~1,85–1,90, gdje od 17.08. gubimo (−6,0 / −8,1pp) | DI "ODLUKA 08.11.2026 17:30"; komentari u `agent/predictor.py`, `agent/ticket_builder.py`, `agent/nos_odluka.py` |
+| ~~**PROSINAC — kazna za autsajdera i value bonus → znak nosa**~~ **ZATVORENO 14.12.2026: kazna ostaje; value bonus ostaje (simulacija: bez njega edge nogu −2pp); bez novog znaka** (tvoj "napravi to što predlažeš", 08.11.2026 17:30) — **13.12.: revizija predlaže kaznu ostaviti, value bonus maknuti (P6), bez novog znaka; čeka tvoj "provedi"** | zimska pauza (prosinac 2026.), zajedno s čišćenjem prompta | (1) fiksna kazna −5 za tržišnog autsajdera (`predictor`) → naučeni znak nosa `pick_autsajder`; (2) value bonus u `_score_combo` → maknuti ili znak nosa po pojasu kvote (veza s K10b); (3) točan H2H iz TML-a kao kandidat za znak. Svaka izmjena samo uz simulaciju hodom naprijed na svim tjednima do tada i tvoje odobrenje. Danas: autsajder −5 ≈ 0 (+5,4pp n=19 / −1,6pp n=44); value potiče kvote ~1,85–1,90, gdje od 17.08. gubimo (−6,0 / −8,1pp) | DI "ODLUKA 08.11.2026 17:30"; komentari u `agent/predictor.py`, `agent/ticket_builder.py`, `agent/nos_odluka.py` |
 | **K27 — NOS-ODLUKA u odluci (od 09.11.2026, tvoja odluka BEZ kapije)** | od prvog runa s nosom (Stockholm, 09.11.); noge koje je nos DODAO naspram onih koje je MAKNUO, svaka skupina ≥ 40; nos-autsajder prvih 30 nogu (realno proljeće 2027.). **13.12.: dodao 12 (+7,2pp) / maknuo 1; nos-autsajder 5 mečeva (2 dobivena), ali skripta broji 4 — oznaka `na_tiketu` se prebriše ponovnom analizom (Kecmanović), popravak P1; u 4/5 nos je pick POTVRDIO pa igrao protivnika (P2)** | dodao − maknuo ≥ +5pp → nos pomaže; ≤ −5pp → prijedlog `NOS_ODLUKA_ON = False`; autsajder ≤ −5pp → prijedlog `NOS_AUTSAJDER_ON = False`. Prije uvođenja: simulacija 27.09.–07.11. 26 tiketa / 7 dobitnih / ROI +62% (bez nosa 17 / 5 / +24%), ALI svih 25 kandidata za autsajdera 7 pogođeno (ROI −28%) | DI K27; `measure_candidates.py --only K27`; težine `config/nos_tezine.json` (GitHub uči svako jutro) |
 | **K13c — ozljeda protivnika, detektor v3** (zamjena za zagađeni K13b) | prvih 30 riješenih pickova od 09.11.2026 s protivnikom `injury_n3 ≥ 1` (13.12.: 2/30) | isti prag kao K13b (≥ ostali + 5pp → prijedlog; ≤ 0 → samo bilježenje) | DI K13c; `measure_candidates.py --only K13c` |
 | **GPT-astra pregled (tvoj drugi AI)** | pregled koda, toka i logike nos-odluke | sve na jednom mjestu: `revizije/2026-11-08/IZMJENE_ZA_PREGLED_2026-11-08.md` | — |
@@ -32,7 +33,7 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 | **K25 — servis/povrat iz TML-a SAMO GLAVNOG ŽDRIJEBA** (18.10.2026, nastavak tvog prelaska na TML) | **test A ODGOĐEN** (tvoja odluka 18.10.2026 19:56: "za drugi put"; besplatno, godine 2010–2019 koje nitko nije gledao); **test B** sam se skuplja od 19.10.2026, provjera kad bude ≥ 700 ATP mečeva (~prosinac) — **13.12.: 240 od ~700 → realno kraj veljače 2027.** | prag zapisan 17:34 prije gledanja: A bolji za ≥ 0,005 log-gubitka u obje polovice i u ≥ 8 od 10 godina; B bolji za ≥ 0,005 uz interval iznad nule naspram sadašnjeg stanja. Tek kad prođu oba → prijedlog nove ere (jedan plaćeni poziv). Na viđenim podacima +0,013 do +0,019 svake godine, ali to je naknadni rez | DI K25; `revizije/2026-10-18/PRAGOVI_C_TML_PROMPT_2026-10-18.md`; osnova koda na grani `tml-era-881d89f8` |
 | ~~**TVOJ "PROVEDI" — revizija 25.10.2026**~~ | **PROVEDENO 25.10.2026 11:49** (tvoj "provedi sve što smatraš korisnim") | P1 panel vijesti zamijenjen (Google News: samo priče i stvarne ozljede, 3 dana) · P2 detektor ozljeda v2 + K13b · P3 analiza gubitka popravljena · P4 K18 i K10 NE uvedeni, K18b nova serija · P5 pravilo poretka "prvih N" · P7 sigurnosna provjera ključeva prije pusha (čisto). **P6 NIJE proveden** — čeka zimsku pauzu (stavka "Sljedeća era prompta" niže) | MODEL_CHANGELOG 25.10.2026 11:49 |
 | **K13b — vijest o OZLJEDI protivnika, strogi detektor v2** (25.10.2026) | 30 riješenih pickova od 26.10.2026 s protivnikom `injury_n2 ≥ 1`, prvih 30 po (datum, vrijeme analize) — realno proljeće 2027. (~3% igrača ima stvarnu vijest). **01.11.: 7 od 30 (−9,8pp)**; **08.11.: 11/30 (−10,3pp) — ZAGAĐENO:** sprema se samo 8 naslova (28 oznaka, vidljiva 4), a 3 od 4 vidljive su krivi igrač (Fritz nosio Filsovu ozljedu) → ne mjeriti dok se ne provede P1 revizije 08.11. | edge te skupine ≥ ostali + 5pp → prijedlog (kod u odabiru, ne prompt); ≤ 0 → samo bilježenje. Snaga ±17pp (probir) | DI K13b; `measure_candidates.py --only K13b` |
-| **K18b — hard ATP 250, nova serija** (25.10.2026) — **13.12.: PAO (30 pickova, +0,5pp) → K18 zatvoriti u DI (P7)** | prvih 30 hard 250 pickova od 26.10.2026 (sljedeće 250-ice na hardu tek u siječnju 2027.) | ≤ −5pp → prijedlog "najviše jedna takva noga"; > 0 → K18 zatvoriti; između nejasno | DI K18b; `measure_candidates.py --only K18b` |
+| **K18b — hard ATP 250, nova serija** (25.10.2026) — ~~13.12.: PAO → K18 zatvoriti~~ **ISPRAVAK 14.12.2026: ATP Finals je bio krivo označen kao 250; bez njih 23/30, −5,3pp → ČEKA** (odlučuju prvi siječanjski hard 250) | prvih 30 hard 250 pickova od 26.10.2026 (sljedeće 250-ice na hardu tek u siječnju 2027.) | ≤ −5pp → prijedlog "najviše jedna takva noga"; > 0 → K18 zatvoriti; između nejasno | DI K18b; `measure_candidates.py --only K18b` |
 | **Omjer protiv ljevaka** | 300 mečeva s ljevakom (25.10.: 162; 01.11.: 178) | ponovno izmjeriti; do tada samo bilježenje | DI "IZMJERENO 26.09.2026" |
 | ~~**K1 — prag VRAĆEN na 63 (04.10.2026 19:22, tvoja odluka)**~~ | **ZATVORENO 25.10.2026** | 21 dan od 05.10.: 7 s tiketom, 10 bez (prag je sam odlučio 3 dana), 4 bez runa; 0 od 7 dobitnih (oček. 1,34). Pouzdanost i dalje bez informacije (r −0,09 u eri bccf4742, −0,03 prije) → prag 63 ostaje i ne pomiče se po pouzdanosti | DI "IZMJERENO 25.10.2026" |
 | **Noćna sesija (samo bilježenje)** | **PROVJERENO 08.11.2026 12:08 (revizija 08.11.): 69 noćnih od 05.10.** — noć +2,1pp, dan −5,5pp, razlika u istom pojasu +7,4pp [−5,2, +19,8]; STARO +7,7pp → **prag NIJE ispunjen** (noćni interval prelazi 0) | smjer isti u dvije ere, na obje razine turnira, unutar 14 turnira (+8,8pp) i u svakoj rundi; jutro (< 13 h) −8,3pp (n=123, obje ere ≈ −8/−9) → **skeptik 08.11.2026 12:22: SUMNJIVO** (razliku nose naši autsajder-pickovi i "prvi val dana"; za "uvijek favorit" noć − dan +2,2pp) → ostaje praćenje bez K broja; "jutro" NIJE kandidat (P4 samo ako ti želiš) | `context_snapshot.session`, `local_time`; revizija 08.11. ideja 1 |
@@ -52,7 +53,7 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 | **Snimanje zatvarajućih kvota — novi termin 08:30 UTC, prozor 4 h** (26.10.2026 20:01, tvoja odluka "B") | prvi zakazani run 27.10.2026 (~11:30–13:30 po našem), pa do kraja Basela i Beča (01.11.). **PROVJERENO 01.11.2026 (revizija): radi** — 27.–31.10. svaki dan 2–6 mečeva po turniru, uhvaćenih 0,1–3,8 h prije početka | GitHub → Actions → Market Close Capture → zadnji run → redak "Zapisano N redaka, M meceva": očekivano 3–6 mečeva dnevno. Ako dva dana zaredom (dok turnir traje) piše "Nijedan mec ne pocinje u tom prozoru" → GitHub kasni drukčije, termin pomaknuti. **Siječanj: za Australian Open termin pomaknuti** (08:30 UTC je ondje večer) | `.github/workflows/market_close.yml` |
 | **K20 — Intuicija (naučeni signal u sjeni)** | **dvije provjere:** 150 riješenih procjena — **NAPRAVLJENA 25.10.2026: n=209, r −0,035 (trebalo ≥ 0,14) → NIJE PROŠLA, uči dalje** — pa 300 — **NAPRAVLJENA 08.11.2026 12:08: n=325, r −0,054 (treba ≥ 0,12), gornja trećina −3,4pp → NIJE PROŠLA**; tiha Intuicija = tržišna cijena (nikad ne bira autsajdera); sljedeća na 600, poslije svakih +300. **Mail sa stanjem stiže sam 15.11.2026 i 15.01.2027**. **13.12.: n=363, r −0,033 (javljeno); uz pravi r ≈ 0,034 šansa prolaza na 600 je ~2% → prijedlog zamrzavanja (P7)** | uz 150 treba r ≥ 0,16, uz 300 r ≥ 0,12 (interval iznad nule) i gornja trećina ≥ +3pp → prijedlog bonusa pri izboru tiketa (i za autsajdere); inače uči dalje u sjeni | DI K20; `python scripts/intuicija_report.py` |
 | ~~**K14 — Davis Cup**~~ — **13.12.2026 tvoja odluka: Davis Cup potpuno van, K14 se ne provodi** (5 riješenih od 20); zatvaranje u DI i isključenje = P3/P7 | — | — | DI K14 |
-| **Clay težine** | prije prve zemlje 2027. (siječanj 2027.) — **13.12.: riješiti brisanjem bloka težina u eri prompta (P4)** | aktivna v17 nastala je iz auto-feedbacka na analizama gubitaka (ELO spušten na 11%) — vratiti na v13 ili izjednačiti s hardom | Supabase `model_weights`; MODEL_CHANGELOG 26.09.2026 20:46 |
+| ~~**Clay težine**~~ **RIJEŠENO 14.12.2026: blok težina izbačen iz prompta (era clay b513dd20)** | prije prve zemlje 2027. (siječanj 2027.) — **13.12.: riješiti brisanjem bloka težina u eri prompta (P4)** | aktivna v17 nastala je iz auto-feedbacka na analizama gubitaka (ELO spušten na 11%) — vratiti na v13 ili izjednačiti s hardom | Supabase `model_weights`; MODEL_CHANGELOG 26.09.2026 20:46 |
 
 ## ČEKA — ideje i popravci bez roka
 
@@ -65,7 +66,7 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
     TML sa svim razinama (Challengeri, kvalifikacije) procjenjuje igrače jednako ili lošije od
     karijere. Nastavak je K25 (samo glavni ždrijeb) gore u zakazanim provjerama.
   - Tablica: `config/tml_forma_12m.json`, osvježava se prije svakog dnevnog runa.
-- **Sljedeća era prompta — dvije stavke iz Šangaja (18.10.2026):**
+- ~~**Sljedeća era prompta — dvije stavke iz Šangaja (18.10.2026):**~~ **PROVEDENO 14.12.2026 09:29 (P4, era hard fc3fb0a5): težine van, rejting = jedna kategorija, forma×kvaliteta i umor više nisu potvrda; H2H iz TML-a NIJE (ne tuče kvotu, veći posao).**
   - (1) pravilo 2 ("dvije neovisne kategorije → 70%+") neka kaže da ELO, rang i omjer na podlozi
     NISU neovisne potvrde (Zverev–ADF);
   - (2) blok težina maknuti ili ELO vratiti na 22 (v18 je nastala iz automatske petlje nad 10
@@ -161,6 +162,34 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 ---
 
 ## NAPRAVLJENO — dnevnik
+
+### 14.12.2026 09:38 — Provedba zimske revizije (na grani `zima-2026-12`, čeka tvoju migraciju i push)
+
+Tvoj "kreni s implementacijom, napravi sve što smatraš da je najbolje". Što je napravljeno:
+- **Zapis onoga što smo stvarno igrali (P1):**
+  - noga tiketa zna je li modelova ili nosova;
+  - ponovna analiza više ne briše trag;
+  - stari tiket se prije brisanja arhivira;
+  - listić piše NOS-AUTSAJDER umjesto krivog "NO SELECTION";
+  - K27b broji iz nogu tiketa.
+- **Nos (P2):** ne igra protiv picka koji je sam potvrdio. I dalje sam stavlja autsajdera kad vidi
+  priliku. Uz to postoji prekidač.
+- **Ekipna natjecanja (P3):** Davis Cup i United Cup potpuno van.
+- **Zimska era prompta (P4):** težine van, a forma × kvaliteta i umor više nisu potvrda. Era hard
+  fc3fb0a5. Jedan probni poziv je prošao.
+- **Australian Open (P5):** snimanje zatvarajućih kvota.
+- **ATP Finals:** vlastita razina (bio je krivo "ATP 250").
+
+Pazi:
+- **Ispravak revizije 13.12.:** K18b nije pao. ATP Finals ga je zagadio; bez njega je 23/30, −5,3pp →
+  čeka siječanj.
+- **P6 nije proveden:** simulacija bez value bonusa lošija je za 2pp.
+- **P2 u simulaciji:** jedan dobitni tiket manje (u granicama slučajnosti); prati se kao K27c.
+
+Gdje:
+- `revizije/2026-12-13/ZAVRSNA_REVIZIJA_2026-12-14.md` (sažetak i kako sustav radi);
+- MODEL_CHANGELOG 14.12.2026 09:35; DI "STANJE 14.12.2026".
+
 
 ### 13.12.2026 19:39 — Zimska revizija: rezultati, tvojih 9 pitanja, Hard model, nos i alati (samo analiza)
 
