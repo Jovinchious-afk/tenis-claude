@@ -6,7 +6,7 @@ danima, jednostavnim jezikom). Brojke, obrazloženja i tehnički detalji su u
 (dalje: DI).
 
 **Pravilo:** na kraju svake radne sesije ovdje se dopiše što smo napravili i ažurira se
-popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 14.12.2026 10:38.
+popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 14.12.2026 14:51.
 
 **Jedna naredba za sve zakazane provjere kandidata:** `python scripts/measure_candidates.py`
 (čita bazu, ništa ne mijenja; kaže za svakog kandidata ČEKA / POTVRĐEN / PAO).
@@ -20,7 +20,8 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 
 | što | kada / uvjet | ishod | gdje |
 |---|---|---|---|
-| **TVOJ KORAK — migracija + push (provedba zimske revizije 14.12.2026)** | **ODMAH / prije ~28.12.** | (1) Supabase SQL Editor: CIJELI blok "MIGRACIJA 13.12.2026" s kraja `database/schema.sql` — **od 14.12. 10:32 ima 4 točke** (stupci, stare noge, `tickets_povijest`, status "zamijenjen"); (2) napiši "push" -> grana `zima-2026-12` ide u master (dok se ne pushne, dnevni run radi po starom; P3 mora biti živ prije United Cupa). Neovisni QA našao 2 propusta, oba popravljena 14.12. 10:27–10:35 (dio F završne revizije) | `revizije/2026-12-13/ZAVRSNA_REVIZIJA_2026-12-14.md` dio E |
+| **K28 — favorit cijene je podcijenjen kad ga statistika ne voli** (višefaktorski LAB 14.12.2026, kandidat; skeptik SUMNJIVO) | **test A** (naši živi mečevi, ELO favorit ≠ favorit SuperSport kvote, ~100 neslaganja = samo predznak): **tek uz tvoje odobrenje**; **test B**: tennis-data 2027. (kad osvježiš datoteke, ~3 sezone) ili 2010.–2021. ako ih ručno skineš | B prolazi: edge ≥ +2pp, interval iznad 0, obje polovice +, ROI po prosječnoj kvoti > 0; pada: ≤ 0. Na povijesti 2024.–26. +4,0pp (n=779), 2023. (prag unaprijed) +6,8pp (n=340), permutacija 1,9% / 0,1%. Ne ulazi u model bez tvog odobrenja | DI K28; `revizije/2026-12-14/VISEFAKTORSKI_2026-12-14.md`; `r_multi_k28.py` |
+| ~~**TVOJ KORAK — migracija + push (provedba zimske revizije 14.12.2026)**~~ **NAPRAVLJENO 14.12.2026: push 10:52 (069f079 → 66de8bc, master); migraciju si pokrenuo, a provjera čitanjem baze (14.12.2026, između 14:34 i 14:40) potvrdila je točke 1–3** (oba stupca postoje; 805 nogu ima izvor: 799 "model" i 6 "nos-autsajder", isto koliko ima bilježaka; `tickets_povijest` postoji). Točka 4 se čitanjem ne da vidjeti, ali cijeli blok ide kao jedna transakcija pa je gotovo sigurno prošla, a kod radi i bez nje | **ODMAH / prije ~28.12.** | (1) Supabase SQL Editor: CIJELI blok "MIGRACIJA 13.12.2026" s kraja `database/schema.sql` — **od 14.12. 10:32 ima 4 točke** (stupci, stare noge, `tickets_povijest`, status "zamijenjen"); (2) napiši "push" -> grana `zima-2026-12` ide u master (dok se ne pushne, dnevni run radi po starom; P3 mora biti živ prije United Cupa). Neovisni QA našao 2 propusta, oba popravljena 14.12. 10:27–10:35 (dio F završne revizije) | `revizije/2026-12-13/ZAVRSNA_REVIZIJA_2026-12-14.md` dio E |
 | **Trava: uskladiti pravilo 4 ("rest paradox") s pravilom 5 (umor samo kontekst)** (QA 14.12.2026) | **svibanj 2027., prije prvog meča na travi** | pravilo 4 nagrađuje 1–3 dana odmora, a pravilo 5 (zimska era) kaže da odmor ne nosi informaciju (LAB, 12.324 meča). Prijedlog: pravilo 4 maknuti ili svesti na "samo kontekst" — nova grass era + jedan živi poziv na travnatom meču (CLAUDE.md pravilo 6). Do tada nema nijednog meča na travi, pa proturječje ništa ne kvari | `agent/predictor.py` (grass pravila 4 i 5); MODEL_CHANGELOG 14.12.2026 10:38 |
 | ~~**TVOJ "PROVEDI" — zimska revizija 13.12.2026**~~ **PROVEDENO 14.12.2026 na grani zima-2026-12** (P1, P2, P3, P4, P5, ATP Finals, P7; P6 NE — simulacija) | **tvoje odluke 13.12. (druga poruka):** P1 najveći prioritet; P2 = (a) + evidentirani override; United Cup van kao i Davis Cup (povijest se čuva odvojeno); K20/Intuicija se dalje trenira u sjeni uz iskrenu procjenu (vidi revizija, dodatak 2). Implementacija tek nakon zajedničke odluke o redoslijedu | **P1** zapis "što smo igrali" (nos-autsajder u bazi + prikaz + K27b brojanje) · **P2** nos-autsajder ne smije protiv picka koji je nos POTVRDIO (izbor a/b/c) · **P3** Davis Cup van (+ tvoj odgovor: i United Cup?) · **P4** zimska era prompta (samo brisanje) · **P5** AO snimanje kvota (do ~15.01.) · **P6** value bonus van · **P7** registar (K20 zamrznuti, K18 i K14 zatvoriti, K13 oznaka) · **P8** LL/Q bilježiti · **P9** `/security-review` | `revizije/2026-12-13/DESIGN_DOC_2026-12-13.md`, `CHECKLIST`, `GOAL`, `QA` |
 | ~~**TVOJ "PROVEDI" — revizija 08.11.2026**~~ | **PROVEDENO 08.11.2026 16:44** (tvoj "napravi predloženo" + "nos mora dobiti moć odluke") | P1 vijesti (svi označeni naslovi, detektor v3, K13b zagađen → K13c) · P2 popis "samo analiza" po pouzdanosti + ispis jučerašnjih nogu · P3 H2H se sprema (izvor TML tek u prosincu) · P5 tablica rundi i nos-odluke na listiću · P6 upozorenje na kvote bez marže. NIJE: P2b (ponovna analiza ostaje); P4 "jutro" nije zaseban kandidat nego naučeni znak nosa | MODEL_CHANGELOG 08.11.2026 16:38 |
@@ -152,6 +153,12 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 
 ## Redovito održavanje
 
+- **Supabase je na BESPLATNOM planu** i pauzira projekt nakon ~7 dana male aktivnosti. Od 14.12.2026
+  dnevni cron kvota (08:30 UTC) jednom dnevno pročita bazu (`probudi_bazu` u
+  `scripts/capture_market_close.py`), i izvan sezone. Ako ipak stigne mail "project will be paused"
+  ili je projekt pauziran: otvori supabase.com → projekt → **Restore**. Za par minuta radi, a podaci
+  ostaju.
+
 - **Ruka novih igrača:** dnevni run nepoznate igrače dohvaća sam (najviše 150 po runu), ali
   ih ne sprema trajno. Povremeno pokrenuti
   `python scripts/backfill_player_context.py --collect --hands` i commitati `player_hands.json`.
@@ -163,6 +170,53 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 ---
 
 ## NAPRAVLJENO — dnevnik
+
+### 14.12.2026 14:51 — Višefaktorska analiza, provjera Supabasea i buđenje baze (model predviđanja netaknut)
+
+Tvoja pitanja: "zašto Intuicija, umor, brzina terena, LL/Q i tie-break ne utječu na nos i pickove,
+možemo li išta isčitati, možeš li višefaktorski i viševarijabilno", te "pogledaj Supabase".
+
+**Višefaktorska analiza (samo mjerenje):**
+- **Što:** 12.752 ATP meča 2022.–2026. Za svakog igrača ~40 varijabli u 10 skupina, svi modeli zajedno
+  (linearni i stabla s kombinacijama), hod naprijed, prag zapisan prije podataka.
+- **Ishod je PADA.**
+  - Varijable same pogađaju 66,5% mečeva, a kvota 68,5%.
+  - Kvota i sve varijable zajedno pogađaju 68,5%, kao sama kvota.
+  - Dobitak naspram kvote je +0,00003 uz prag +0,002.
+  - Nijedna od 10 skupina ne prolazi, uključujući umor, teren, Q/LL i tie-break.
+  - Isto je u 4 provjere otpornosti.
+- **Zašto ne utječu:** kladionice već gledaju iste podatke, pa varijable ponavljaju kvotu.
+- **Jedna stvar se vidi, kandidat K28:** kad statistika i kvota ne slažu oko favorita, favorit kvote
+  pobjeđuje češće nego što kvota kaže.
+  - 2024.–2026.: +4,0pp;
+  - 2023., s pragom unaprijed: +6,8pp;
+  - unutar istog pojasa kvote je isto, a permutacija prolazi.
+  - Skeptik kaže SUMNJIVO, pa K28 ne ulazi u model. Potvrda ide na novim mečevima (ČEKA).
+- **Gdje:**
+  - izvještaj `revizije/2026-12-14/VISEFAKTORSKI_2026-12-14.md`;
+  - pragovi `PRAGOVI_VISEFAKTORSKI_2026-12-14.md`;
+  - skripte `revizije/2026-12-14/skripte/r_multi_*.py`;
+  - DI: K28 i "IZMJERENO 14.12.2026".
+
+**Supabase (provjera samo čitanjem):**
+- **Migracija:** stupci `pick_source` i `model_pick` postoje. Svih 805 nogu ima izvor (799 model,
+  6 nos-autsajder). `tickets_povijest` postoji i prazna je, kako i treba do prvog ponovnog runa.
+- **Podaci su čisti:**
+  - 156 tiketa: 72 izgubljena, 9 dobitnih, 75 "samo analiza";
+  - nijedan tiket ni noga nisu zapeli na "pending";
+  - nema noga bez tiketa ni dvostrukih tiketa za isti dan;
+  - 1.043 analizirana meča.
+- **Sitnica:** od kolovoza 22 analizirana meča nemaju upisanog pobjednika (6 Davis Cup, 4
+  Winston-Salem, ostalo pojedinačni). Tiketi nisu pogođeni; mjerenja imaju 22 meča manje.
+
+**Buđenje baze:**
+- **Problem:** Supabase na besplatnom planu pauzira projekt nakon ~7 dana male aktivnosti. Izvan
+  sezone ništa automatsko ne dira bazu (zadnji upis 23.11.), pa bi prvi siječanjski run naišao na
+  pauziranu bazu.
+- **Rješenje:** dnevni cron kvota sada jednom dnevno pročita jedan redak. Samo čita, a greška ga ne
+  ruši.
+- **Kod:** `scripts/capture_market_close.py` (`probudi_bazu`).
+- **Testovi:** 3 nove provjere u `test_cap_and_weather.py` (sekcija 59). Probano i na pravoj bazi.
 
 ### 14.12.2026 10:38 — Ispravci nakon neovisnog QA-a (na istoj grani, čeka migraciju i push)
 

@@ -3694,6 +3694,32 @@ check("P1: migracija u schema.sql (stupci + tickets_povijest)",
       "ADD COLUMN IF NOT EXISTS pick_source" in open("database/schema.sql", encoding="utf-8").read()
       and "CREATE TABLE IF NOT EXISTS tickets_povijest" in open("database/schema.sql", encoding="utf-8").read())
 
+print("\n=== 59. Buđenje baze u dnevnom cronu kvota (14.12.2026 14:41, Supabase besplatni plan) ===")
+import importlib.util as _ilu59
+_sp59 = _ilu59.spec_from_file_location("_cmc59", "scripts/capture_market_close.py")
+_cmc59 = _ilu59.module_from_spec(_sp59)
+_sp59.loader.exec_module(_cmc59)
+_calls59 = []
+_o59 = (_cmc59.db._select, _cmc59.db._rest)
+_cmc59.db._select = lambda *a, **k: _calls59.append(("select", a, k)) or [{"id": "x"}]
+_cmc59.db._rest = lambda *a, **k: _calls59.append(("rest", a, k)) or []
+_ok59 = _cmc59.probudi_bazu()
+check("Buđenje: jedno ČITANJE jednog retka (tickets), nikakav upis",
+      _ok59 is True and _calls59 == [("select", ("tickets",), {"select": "id", "limit": 1})], str(_calls59))
+
+
+def _pukni59(*a, **k):
+    raise RuntimeError("baza pauzirana")
+
+
+_cmc59.db._select = _pukni59
+check("Buđenje: greška baze ne ruši snimanje kvota (vrati False)", _cmc59.probudi_bazu() is False)
+_cmc59.db._select, _cmc59.db._rest = _o59
+_src59 = open("scripts/capture_market_close.py", encoding="utf-8").read()
+_main59 = _src59[_src59.find("def main()"):]
+check("Buđenje: zove se u main() PRIJE prvog ranog izlaza (izvan sezone nema turnira)",
+      0 < _main59.find("probudi_bazu()") < _main59.find('if not os.getenv("ODDS_API_KEY")'))
+
 print("\n" + "=" * 60)
 if _fails:
     print(f"PALO: {len(_fails)}")

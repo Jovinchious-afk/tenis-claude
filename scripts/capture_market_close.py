@@ -126,6 +126,24 @@ from database import supabase_client as db
 DEFAULT_MAX_HOURS = 4.0
 
 
+def probudi_bazu() -> bool:
+    """BUĐENJE BAZE (14.12.2026 14:41, provjera Supabasea nakon migracije).
+
+    Supabase na besplatnom planu pauzira projekt nakon ~7 dana male aktivnosti. Izvan sezone ova
+    skripta završi PRIJE ijednog poziva baze (nema aktivnih ATP turnira), dnevni run je ručni, pa
+    bazu tjednima nitko ne dira (zadnji upis 23.11.2026) — prvi siječanjski run naišao bi na
+    pauziranu bazu. Jedno čitanje jednog retka dnevno (ovaj cron ionako radi svaki dan u 08:30 UTC)
+    drži projekt budnim. Samo čita; greška se ispiše i NIKAD ne ruši snimanje kvota.
+    """
+    try:
+        db._select("tickets", select="id", limit=1)
+        print("  Baza: budna (1 čitanje, zaštita od pauze besplatnog plana).")
+        return True
+    except Exception as e:
+        print(f"  Baza: čitanje nije uspjelo ({str(e)[:90]}) — nastavljam bez nje.")
+        return False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-hours", type=float, default=DEFAULT_MAX_HOURS,
@@ -136,6 +154,7 @@ def main() -> int:
     started = datetime.datetime.now(datetime.timezone.utc)
     print(f"Hvatanje zatvarajucih cijena — {started.strftime('%d.%m.%Y %H:%M')} UTC "
           f"(prozor: {args.max_hours}h)")
+    probudi_bazu()   # 14.12.2026 14:41: prije svih ranih izlaza, i izvan sezone (vidi docstring funkcije)
 
     if not os.getenv("ODDS_API_KEY"):
         print("  ODDS_API_KEY nije postavljen — preskacem (ovo nije greska koja rusi run).")

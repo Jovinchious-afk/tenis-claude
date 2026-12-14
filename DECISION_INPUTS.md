@@ -401,6 +401,9 @@ Ništa odavde NIJE u kodu. Svaki red ima unaprijed zapisan prag.
   - tie-break preokreti +0,2pp ±2 (osobina postoji, r 0,28, ali ne tuče kvotu);
   - LL i "brzina odgovara" nisu potvrđeni (LL 2022–24 −3,0pp n=359; T6b unutar podloge +1,4pp).
   - Ne otvarati bez novog izvora.
+- **14.12.2026 14:50 — višefaktorski LAB (sve varijable zajedno + kombinacije) → PADA.** Detalji su u
+  "IZMJERENO 14.12.2026". Iz njega je nastao novi kandidat **K28**: favorit cijene je podcijenjen kad ga
+  statistika ne voli. Skeptik kaže SUMNJIVO, predznak je ponovljen na 2023., a u model ne ulazi.
 
 ### K1 — pickovi ispod praga 63% tuku tržište — **POTVRĐEN 08.09.2026 12:07, UŠAO U KOD** — *04.10.2026 19:22: PRAG VRAĆEN NA 63 (korisnikova odluka); K1 se kao nalaz više NE tretira potvrđenim — nije se ponovio (vidi IZMJERENO 04.10.2026)*
 
@@ -1333,6 +1336,92 @@ protivnika = K13b, pauza 21+ = K19, Nose = K24, noćna = praćenje) sude njihovi
 **Opis (prije K26, analize do 01.11. izračunate naknadno — NE dokaz):** na 732 riješena picka
 novčić −0,9pp (225), pojas 1,35–1,45 −6,0pp (101), pick autsajder −6,3pp (68), tanki ELO −3,6pp
 (113), profil točke 1 za pick n=2 — tablica na Dnevnom listiću.
+
+### K28 — kad se statistika i cijena ne slažu oko favorita, favorit CIJENE je podcijenjen (14.12.2026 14:50) — KANDIDAT, skeptik SUMNJIVO
+
+Nađeno NAKON gledanja, u višefaktorskom LAB-u 14.12.2026 (vidi IZMJERENO 14.12.2026 ispod).
+- **Postupak:** model samo-varijable bez cijene (M3, hod naprijed, ~40 varijabli po igraču) i
+  devigirana cijena ne slažu se oko favorita u ~10% mečeva.
+- **Opažanje:** u tim mečevima favorit cijene pobjeđuje češće nego što cijena kaže.
+- **Mehanizam (hipoteza):** dio tržišta se kladi po rangu i statistici i gura cijenu prema
+  "statističkom favoritu". Kad cijena unatoč tome drži drugog igrača, zna nešto što statistika ne zna,
+  i to podcijeni.
+- **Smjer kao postojeće:** kazna za tržišnog autsajdera (−5pp) i stari nalaz za Nose ("kad se razilazi
+  s cijenom, cijena je u pravu").
+
+| uzorak | n | edge naspram devig. cijene | interval 95% | ROI prosjek kladionica |
+|---|---|---|---|---|
+| 2024.–2026. (nađeno) | 779 | +4,04pp | +0,30 … +7,71 | +1,8% (Pinnacle +6,3%, n=558) |
+| 2023. (prag predznaka zapisan PRIJE, 14:45) | 340 | **+6,83pp** | +1,03 … +12,82 | +6,9% (Pinnacle +9,4%) |
+
+**Provjere:**
+- **Po godinama:** 2023. +6,8 / 2024. +7,2 / 2025. +2,3 / 2026. +2,3pp.
+- **Unutar istog pojasa cijene:** neslaganje je bolje od slaganja u 6 od 6 usporedbi (ponderirano
+  +4,1pp i +10,7pp).
+- **Permutacija istih pojaseva** (prag zapisan PRIJE, 14:49), opaženo prema nasumičnom izboru:
+
+  | uzorak | nasumično | opaženo | izvlačenja ≥ opaženog |
+  |---|---|---|---|
+  | 2024.–2026. | +1,0pp | +4,0pp | 1,9% |
+  | 2023. | −1,0pp | +6,8pp | 0,1% |
+
+  Nije artefakt bliskih mečeva.
+
+**Skeptik (14.12.2026): SUMNJIVO.** Smije u registar, ne u model. Rizici:
+1. nakon gledanja, ukupno 8–10 usporedbi na istim podacima;
+2. 673 od 779 su mečevi 0,50–0,60, gdje i inače postoji opća pristranost favorita od +0,8pp;
+3. ROI po prosječnoj kvoti samo +1,8% (±4%), a SuperSport ima veću maržu.
+
+Skeptik dodaje da je K28 bliži potvrdi postojeće kazne nego novom signalu.
+
+**PRAG ZA POTVRDU (zapisan 14.12.2026 14:50, prije novih podataka):**
+- **Test A, naši živi mečevi:**
+  - jednostavna verzija: ELO favorit ≠ favorit SuperSport kvote, `analyzed_matches` od 27.05.2026;
+  - ~100 neslaganja daje interval ±8pp, pa test vidi samo predznak;
+  - PREDZNAK PONOVLJEN: favorit kvote ima edge > 0; PADA: ≤ 0;
+  - pokreće se tek uz korisnikovo odobrenje.
+- **Test B, novi mečevi (tennis-data 2027., ili 2010.–2021. ako ih korisnik ručno skine), isti postupak (M3):**
+  - PROLAZI: edge ≥ +2pp, interval 95% iznad 0, obje polovice pozitivne i ROI po prosječnoj kvoti > 0;
+  - PADA: edge ≤ 0;
+  - snaga: za +4pp treba ~880 mečeva neslaganja (`snaga.py --edge 4`), što je ~3 sezone ili jedan
+    pregled 2010.–2021.
+- Ulazak u model (npr. kao znak nosa) samo uz korisnikovo odobrenje i tek nakon testa B.
+
+**Skripte:** `revizije/2026-12-14/skripte/r_multi_k28.py`, a za 2023. `r_multi_modeli.py --godine 2023`.
+
+### IZMJERENO 14.12.2026 14:50 — višefaktorski LAB: sve varijable zajedno naspram cijene → PADA
+
+**Povod:** korisnik 14.12.: "zar stvarno iz tih podataka ne možemo ništa isčitati?" **Pragovi:**
+`revizije/2026-12-14/PRAGOVI_VISEFAKTORSKI_2026-12-14.md` (10:55, prije podataka). **Izvještaj:**
+`revizije/2026-12-14/VISEFAKTORSKI_2026-12-14.md`.
+
+**Postupak:**
+- Podaci: 12.752 ATP meča 2022.–2026. (tennis-data + TML), ~40 varijabli po igraču u 10 skupina.
+- Hod naprijed: test 2024., 2025. i 2026., ukupno n=7.598.
+- Modeli: L2 logistička regresija s cijenom kao pomakom, i gradient boosting stabla od cijene.
+- Bootstrap po turnirima.
+
+**Ishod:**
+- **Dobitak log-gubitka naspram kalibrirane cijene:**
+  - linearni model: +0,00003 [−0,00052, +0,00055];
+  - stabla: −0,00028 [−0,00083, +0,00025];
+  - prag za prolaz bio je +0,002.
+- **Točnost:** cijena 68,5%, samo varijable 66,5%, cijena + varijable 68,5%.
+- **Oklade ≥ 3pp:** 9 (−5,5pp) odnosno 0.
+- **Svih 10 skupina** sam uz cijenu: od −0,00044 do +0,00015, svaki interval uključuje 0. To vrijedi i
+  za umor, brzinu terena, Q/LL/WC i tie-break.
+- **Isto u svim inačicama:**
+  - šira mreža kazne: −0,00011;
+  - mjerilo prosjek kladionica: −0,00041 / −0,00064;
+  - samo Pinnacle: +0,00002 / −0,00029;
+  - 2023.: −0,00000 / +0,00006.
+- **Skeptik: DRŽI** kao "signal nije pronađen", ne "dokazano da ga nema".
+
+**Granica testa:** široki signal od ~2pp i više na svim mečevima je isključen. Rijetki signal (npr.
++5pp na 10% mečeva) je ispod snage testa, a K28 je upravo takav.
+
+**Ne otvarati ponovno** "više varijabli zajedno / kombinacije" na javnoj statistici bez novog izvora
+podataka koji tržište nema.
 
 ### IZMJERENO 08.11.2026 17:19 — provjera postojećih kazni, praga 63, bodovanja i "maknutih" varijabli (PRAGOVI K, L, M)
 
