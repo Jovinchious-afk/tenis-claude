@@ -6,7 +6,7 @@ danima, jednostavnim jezikom). Brojke, obrazloženja i tehnički detalji su u
 (dalje: DI).
 
 **Pravilo:** na kraju svake radne sesije ovdje se dopiše što smo napravili i ažurira se
-popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 14.12.2026 15:30.
+popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 14.12.2026 16:07.
 
 **Jedna naredba za sve zakazane provjere kandidata:** `python scripts/measure_candidates.py`
 (čita bazu, ništa ne mijenja; kaže za svakog kandidata ČEKA / POTVRĐEN / PAO).
@@ -159,6 +159,29 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 - **Sonnet 5 umjesto Sonnet 4.6** — jeftiniji po tokenu ($2/$10 naspram $3/$15), ali broji ~30%
   više tokena i razmišljanje mu je uključeno po zadanom (treba veći `_ANALYSIS_MAX_TOKENS`).
   Sonnet 4.6 nije zastario; raditi samo na prijelomu ere, najbolje zajedno s odlukom 3.
+- **Skeptik na Opus 5.5, effort high** (razgovarano 14.12.2026 16:01, tvoja odluka: **ne sada**):
+  - **Pickovi:** ne mijenja ih, jer skeptik radi samo u našim sesijama, ne u dnevnom runu.
+  - **Cijena:** po tokenu dvostruka u odnosu na Sonnet, a po pregledu najviše ~1 $.
+  - **Korist:** vjerojatno temeljitije hvatanje grešaka.
+  - **Ako se uvede:** u `revizije/SKEPTIK_ZAPISNIK.md` dodati stupac "model", pa nakon ~10 presuda
+    usporediti.
+- **Dnevna analiza na Opus 5.5, effort high, umjesto `claude-sonnet-4-6`** (razgovarano 14.12.2026 16:01,
+  informativno: **ne sada**):
+  - **Danas:** pickove bira Sonnet 4.6, effort high, bez uključenog razmišljanja
+    (`config/model_config.py`, `agent/predictor.py`).
+  - **Izmjereno na 349 analiza od 01.10.:**
+    - po analizi ~2.100 izlaznih tokena (najviše 3.808 od stropa 4.000);
+    - ~0,05 $ po analizi, ~10 $ mjesečno u sezoni.
+  - **Opus:** ~15–30 $ mjesečno, ovisno o tome koliko razmišlja (kod Opusa 5.5 razmišljanje se ne može
+    isključiti).
+  - **Ako ikad, preduvjeti:**
+    - strop `_ANALYSIS_MAX_TOKENS` povećati, jer bi 4.000 rezao odgovore;
+    - u `model_stamp` upisati i ime modela, jer se danas bilježe samo `rules_hash` i težine;
+    - nova era na početku sezone;
+    - prvo paralelno u sjeni na ~300 mečeva.
+  - **Očekivanje je skromno:** pickovi su ~tržište zbog INFORMACIJA, ne razmišljanja (višefaktorski
+    LAB 14.12.: varijable 66,5%, kvota 68,5%).
+  - **Cijena prelaska:** sva mjerenja koja teku uživo kreću iznova (K18b, K27c, K13c, K24, K26).
 
 ## Redovito održavanje
 
