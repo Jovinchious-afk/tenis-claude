@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS elo_cache (
 CREATE TABLE IF NOT EXISTS tickets (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     ticket_date DATE NOT NULL,
-    status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'won', 'lost', 'void', 'analysis_only')),
+    -- 'zamijenjen' od 14.12.2026 10:32 (ponovni run istog dana; postojeća baza: migracija 13.12.2026, točka 4)
+    status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'won', 'lost', 'void', 'analysis_only', 'zamijenjen')),
     stake DECIMAL(10,2) DEFAULT 50.00,
     total_odds DECIMAL(10,4),
     potential_win DECIMAL(10,2),
@@ -356,3 +357,21 @@ CREATE TABLE IF NOT EXISTS tickets_povijest (
     legs        JSONB
 );
 CREATE INDEX IF NOT EXISTS idx_tickets_povijest_date ON tickets_povijest(ticket_date);
+
+-- (4) 14.12.2026 10:32 (neovisni QA zimske revizije, B1.7): novi status 'zamijenjen'. Ponovni dnevni run
+--     istog dana stari tiket više NE BRIŠE nego mu postavi taj status — noge ostaju, listić i statistika
+--     ga preskaču. Bez ove točke baza odbija status, a kod radi kao prije (arhiva pa brisanje).
+--     Briše se postojeća CHECK provjera statusa (kako god se zvala) i dodaje nova = stare vrijednosti
+--     + 'zamijenjen'. Smije se pokrenuti i više puta.
+DO $$
+DECLARE c record;
+BEGIN
+  FOR c IN SELECT conname FROM pg_constraint
+            WHERE conrelid = 'tickets'::regclass AND contype = 'c'
+              AND pg_get_constraintdef(oid) ILIKE '%status%'
+  LOOP
+    EXECUTE format('ALTER TABLE tickets DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+END $$;
+ALTER TABLE tickets ADD CONSTRAINT tickets_status_check
+  CHECK (status IN ('pending', 'won', 'lost', 'void', 'analysis_only', 'zamijenjen'));

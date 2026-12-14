@@ -16,6 +16,48 @@ dnevnik napravljenog jednostavnim jezikom. Dopunjava se na kraju svake radne ses
 
 ---
 
+## 2026-12-14 10:38 — Ispravci nakon neovisnog QA-a zimske revizije: odmor/opterećenje opet s ekipnim mečevima, stari tiket "zamijenjen" umjesto brisanja (B1.7), United Cup van iz sezone po imenu
+
+**Povod:** neovisni QA agent (`revizije/2026-12-13/QA_2026-12-13.md`) dao je presudu "ne smije u master"
+zbog dva propusta iz provedbe 14.12.2026 09:35. Oba su moja. Prompt i era se NE mijenjaju
+(hard fc3fb0a5 / clay b513dd20 / grass a36d3ff7 ostaju).
+
+**Što je napravljeno:**
+- **Odmor i opterećenje (ozbiljno):**
+  - P3 je ekipne mečeve izbacio iz `get_recent_form` prije uzimanja prvih N, pa su nestali i iz
+    računa odmora: igrač s Davis Cupom prekjučer izgledao bi odmorno.
+  - Sada `get_recent_form` vraća dvije liste: `matches` (forma, bez ekipnih) i `matches_all` (prvih N
+    bilo kojih, kao prije 13.12.).
+  - `run_daily._load_matches` uzima `matches_all` za dane odmora, mečeve i setove u 7 dana, zadnji meč,
+    mečeve 3–9 dana i umor na zemlji.
+  - Večernji rezultati (`feedback_analyzer`), traženje ID-a turnira i `backfill_match_stats` traže meč
+    među svim mečevima.
+- **B1.7 — povijest tiketa (ozbiljno):**
+  - Ponovni dnevni run stari tiket više ne briše: `supabase_client.supersede_ticket` mu postavi
+    status `zamijenjen` (noge ostaju) i spremi kopiju u `tickets_povijest`.
+  - `get_tickets` (bez statusa) i `get_ticket_by_date` preskaču zamijenjene; `get_ticket_by_date`
+    uzima najnoviji važeći tiket.
+  - Izgubljene noge zamijenjenog tiketa ne dobivaju plaćenu analizu gubitka (ni u
+    `regen_loss_analyses.py`). Fery zastavice broje isti meč jednom; one su samo ispis.
+  - Arhiva pokazuje zamijenjene tikete zasebno; oni ne ulaze u brojke.
+  - Migracija: točka (4) u bloku 13.12.2026 u `database/schema.sql` zamjenjuje CHECK statusa (+
+    `zamijenjen`). Bez nje baza odbija status, a kod radi kao prije: arhiva pa brisanje, uz upozorenje.
+- **Sitno:**
+  - United Cup (rankId 2) prepoznaje se po imenu i ne ulazi ni u ATP ni u ukupni W-L sezone.
+  - Službeni popis pickova na listiću i u arhivi nosi oznaku "🐽 NOS-AUTSAJDER".
+  - Dopunjena 4 komentara bez sata.
+- **Nije dirano:** grass pravilo 4 ("rest paradox") proturječi novom grass pravilu 5 (umor samo
+  kontekst). Izmjena bi otvorila novu grass eru i tražila živi poziv, a do lipnja 2027 nema meča na
+  travi. Upisano u BACKLOG (svibanj 2027).
+
+**Zašto:** dogovor iz Design Doca (P1 stavka 6: stari tiket dobiva status `zamijenjen`) i korisnikova
+odluka da ekipna natjecanja ne ulaze u model (forma). Umor nije model ni forma, nego fizičko stanje.
+
+**Ishod:** oba testa prolaze, uz 14 novih provjera. Novi upiti provjereni na živoj bazi (samo
+čitanje): 156 tiketa, 0 bez statusa, 0 bez `created_at`, 0 dana s dva tiketa. Ponovni QA nije pokrenut.
+
+---
+
 ## 2026-12-14 09:35 — Provedba zimske revizije: zapis oklada i povijest tiketa (P1), dosljednost nosa (P2), ekipna natjecanja van (P3), AO snimanje (P5), zimska era prompta (P4), ATP Finals razina; NOVE ERE hard fc3fb0a5 / clay b513dd20 / grass a36d3ff7
 
 **Povod:** zimska revizija 13.12.2026 (`revizije/2026-12-13/`) i korisnikov "kreni s implementacijom,

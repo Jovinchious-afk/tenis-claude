@@ -6,7 +6,7 @@ danima, jednostavnim jezikom). Brojke, obrazloženja i tehnički detalji su u
 (dalje: DI).
 
 **Pravilo:** na kraju svake radne sesije ovdje se dopiše što smo napravili i ažurira se
-popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 14.12.2026 09:38.
+popis otvorenog. Otvoreno 26.09.2026 19:21, zadnje ažurirano 14.12.2026 10:38.
 
 **Jedna naredba za sve zakazane provjere kandidata:** `python scripts/measure_candidates.py`
 (čita bazu, ništa ne mijenja; kaže za svakog kandidata ČEKA / POTVRĐEN / PAO).
@@ -20,7 +20,8 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 
 | što | kada / uvjet | ishod | gdje |
 |---|---|---|---|
-| **TVOJ KORAK — migracija + push (provedba zimske revizije 14.12.2026)** | **ODMAH / prije ~28.12.** | (1) Supabase SQL Editor: blok "MIGRACIJA 13.12.2026" s kraja `database/schema.sql`; (2) napiši "push" -> grana `zima-2026-12` ide u master (dok se ne pushne, dnevni run radi po starom; P3 mora biti živ prije United Cupa) | `revizije/2026-12-13/ZAVRSNA_REVIZIJA_2026-12-14.md` dio E |
+| **TVOJ KORAK — migracija + push (provedba zimske revizije 14.12.2026)** | **ODMAH / prije ~28.12.** | (1) Supabase SQL Editor: CIJELI blok "MIGRACIJA 13.12.2026" s kraja `database/schema.sql` — **od 14.12. 10:32 ima 4 točke** (stupci, stare noge, `tickets_povijest`, status "zamijenjen"); (2) napiši "push" -> grana `zima-2026-12` ide u master (dok se ne pushne, dnevni run radi po starom; P3 mora biti živ prije United Cupa). Neovisni QA našao 2 propusta, oba popravljena 14.12. 10:27–10:35 (dio F završne revizije) | `revizije/2026-12-13/ZAVRSNA_REVIZIJA_2026-12-14.md` dio E |
+| **Trava: uskladiti pravilo 4 ("rest paradox") s pravilom 5 (umor samo kontekst)** (QA 14.12.2026) | **svibanj 2027., prije prvog meča na travi** | pravilo 4 nagrađuje 1–3 dana odmora, a pravilo 5 (zimska era) kaže da odmor ne nosi informaciju (LAB, 12.324 meča). Prijedlog: pravilo 4 maknuti ili svesti na "samo kontekst" — nova grass era + jedan živi poziv na travnatom meču (CLAUDE.md pravilo 6). Do tada nema nijednog meča na travi, pa proturječje ništa ne kvari | `agent/predictor.py` (grass pravila 4 i 5); MODEL_CHANGELOG 14.12.2026 10:38 |
 | ~~**TVOJ "PROVEDI" — zimska revizija 13.12.2026**~~ **PROVEDENO 14.12.2026 na grani zima-2026-12** (P1, P2, P3, P4, P5, ATP Finals, P7; P6 NE — simulacija) | **tvoje odluke 13.12. (druga poruka):** P1 najveći prioritet; P2 = (a) + evidentirani override; United Cup van kao i Davis Cup (povijest se čuva odvojeno); K20/Intuicija se dalje trenira u sjeni uz iskrenu procjenu (vidi revizija, dodatak 2). Implementacija tek nakon zajedničke odluke o redoslijedu | **P1** zapis "što smo igrali" (nos-autsajder u bazi + prikaz + K27b brojanje) · **P2** nos-autsajder ne smije protiv picka koji je nos POTVRDIO (izbor a/b/c) · **P3** Davis Cup van (+ tvoj odgovor: i United Cup?) · **P4** zimska era prompta (samo brisanje) · **P5** AO snimanje kvota (do ~15.01.) · **P6** value bonus van · **P7** registar (K20 zamrznuti, K18 i K14 zatvoriti, K13 oznaka) · **P8** LL/Q bilježiti · **P9** `/security-review` | `revizije/2026-12-13/DESIGN_DOC_2026-12-13.md`, `CHECKLIST`, `GOAL`, `QA` |
 | ~~**TVOJ "PROVEDI" — revizija 08.11.2026**~~ | **PROVEDENO 08.11.2026 16:44** (tvoj "napravi predloženo" + "nos mora dobiti moć odluke") | P1 vijesti (svi označeni naslovi, detektor v3, K13b zagađen → K13c) · P2 popis "samo analiza" po pouzdanosti + ispis jučerašnjih nogu · P3 H2H se sprema (izvor TML tek u prosincu) · P5 tablica rundi i nos-odluke na listiću · P6 upozorenje na kvote bez marže. NIJE: P2b (ponovna analiza ostaje); P4 "jutro" nije zaseban kandidat nego naučeni znak nosa | MODEL_CHANGELOG 08.11.2026 16:38 |
 | ~~**PRVA SESIJA NAKON STOCKHOLMA**~~ (dogovoreno 08.11.2026 17:30) — **NAPRAVLJENO 13.12.2026 u zimskoj reviziji** (kasnilo 4 tjedna); nalazi GPT-astre nisu stigli | čim završi Stockholm (~15.11.) | popis u `revizije/2026-11-08/SVE_PROMJENE_2026-11-08.md`, točka 5: prvi run s nosom (redak "Nos-odluka" u GitHub ispisu: težine učitane, preko/ispod praga, nos-autsajder), "nos dodao / maknuo" po danima, `measure_candidates.py --only K27` i `--only K13c`, **K20 mail 15.11. (javiti stanje Intuicije)**, nalazi GPT-astre | isti dokument, točka 6: kako vratiti nos |
@@ -162,6 +163,26 @@ na mečevima na kojima nije pronađen. Svaka stavka ima prag zapisan UNAPRIJED.
 ---
 
 ## NAPRAVLJENO — dnevnik
+
+### 14.12.2026 10:38 — Ispravci nakon neovisnog QA-a (na istoj grani, čeka migraciju i push)
+
+Drugi agent provjerio je provedbu po QA dokumentu i rekao "ne smije u master". Našao je dva propusta;
+oba sam unio ja i oba su popravljena:
+- **Odmor i opterećenje:** kad sam Davis Cup izbacio iz forme, nestao je i iz računa odmora. Sada
+  forma ostaje bez ekipnih mečeva, a odmor, mečevi i setovi u 7 dana te zadnji meč broje sve mečeve.
+  Kod: `agent/data_fetcher.py` (`get_recent_form` vraća i `matches_all`), `agent/run_daily.py`
+  (`_load_matches`).
+- **Povijest tiketa (B1.7):** ponovni run istog dana stari tiket više ne briše. Stari dobiva status
+  "zamijenjen" i ostaje s nogama, a listić, statistika i plaćena analiza gubitka ga preskaču. Arhiva
+  ga pokazuje zasebno. Kod: `database/supabase_client.py` (`supersede_ticket`), migracija točka 4 u
+  `database/schema.sql`.
+- **Sitno:**
+  - United Cup ne ulazi u sezonske pobjede (API ga vodi kao ATP 250, pa se prepoznaje po imenu);
+  - oznaka nosa u popisu pickova na listiću i u arhivi;
+  - 4 komentara dobila sat.
+
+Nije dirano: pravilo 4 za travu (stavka u ČEKA, svibanj 2027). Testovi: oba prolaze, uz 14 novih
+provjera.
 
 ### 14.12.2026 09:38 — Provedba zimske revizije (na grani `zima-2026-12`, čeka tvoju migraciju i push)
 

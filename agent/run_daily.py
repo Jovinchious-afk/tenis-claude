@@ -654,7 +654,15 @@ def main():
     _beat_counts = _Counter()   # {(winner_name_lower, tournament_base_lower): broj poraza}
     beaten_us = set()           # samo oni s 2+ poraza — ovo čita _beat_us ispod
     try:
+        _seen_lost = set()
         for lost in db.get_recent_lost_matches(14):
+            # 14.12.2026 10:35 (B1.7): isti meč na dva tiketa (zamijenjeni tiket ponovnog runa, ili isti par
+            # dva dana zaredom) je JEDAN poraz. Zastavice su samo ispis (veto zatvoren 26.09.2026).
+            _lk = (frozenset([str(lost.get("player1") or "").lower(), str(lost.get("player2") or "").lower()]),
+                   str(lost.get("match_date") or "")[:10])
+            if _lk in _seen_lost:
+                continue
+            _seen_lost.add(_lk)
             w = (lost.get("actual_winner") or "").strip()
             t = (lost.get("tournament") or "").split(" - ")[0].strip().lower()
             if w and t:
@@ -843,8 +851,9 @@ def main():
                                                  5, _elo_key_snap),
                 "p2_form_quality": _form_quality(p2_form.get("matches", []), elo_data,
                                                  5, _elo_key_snap),
-                "p1_matches_3_9d": _count_matches_in_window(p1_form.get("matches", []), 3, 9, _md),
-                "p2_matches_3_9d": _count_matches_in_window(p2_form.get("matches", []), 3, 9, _md),
+                # 14.12.2026 10:27: opterećenje se broji sa SVIM mečevima (i ekipnim) — _load_matches
+                "p1_matches_3_9d": _count_matches_in_window(_load_matches(p1_form), 3, 9, _md),
+                "p2_matches_3_9d": _count_matches_in_window(_load_matches(p2_form), 3, 9, _md),
             }
 
             # Common opponents — samo za context_snapshot, NE ulazi u prompt (vidi helper).
@@ -922,10 +931,11 @@ def main():
             # Clay REST & FATIGUE DIFFERENTIAL zastavice (18.07., otvrdnuto iz prompta) —
             # CLAY-ONLY (rezoniranje vezano uz najduže razmjene u tenisu, nema dokaza za
             # grass/hard). ticket_builder._clay_fatigue_ok ih čita.
-            _p1_rest = _rest_days(_last_match_date(p1_form.get("matches", [])), match.get("date", ""))
-            _p2_rest = _rest_days(_last_match_date(p2_form.get("matches", [])), match.get("date", ""))
-            _p1_m7d = _count_matches_last_n_days(p1_form.get("matches", []), 7)
-            _p2_m7d = _count_matches_last_n_days(p2_form.get("matches", []), 7)
+            # 14.12.2026 10:27: odmor i opterećenje iz SVIH mečeva (i Davis/United Cup) — _load_matches
+            _p1_rest = _rest_days(_last_match_date(_load_matches(p1_form)), match.get("date", ""))
+            _p2_rest = _rest_days(_last_match_date(_load_matches(p2_form)), match.get("date", ""))
+            _p1_m7d = _count_matches_last_n_days(_load_matches(p1_form), 7)
+            _p2_m7d = _count_matches_last_n_days(_load_matches(p2_form), 7)
             match["p1_fatigue_disadvantage"] = bool(
                 _p1_m7d >= 2 and _p1_rest >= 0 and _p2_rest >= 0 and _p1_rest <= _p2_rest - 2
             )
@@ -986,9 +996,10 @@ def main():
                        "elo_clay": p1_elo.get("elo_clay", 1500),
                        "elo_hard": p1_elo.get("elo_hard", 1500),
                        "elo_grass": p1_elo.get("elo_grass", 1500),
-                       "matches_7d": _count_matches_last_n_days(p1_form.get("matches", []), 7),
-                       "sets_7d": _count_sets_last_n_days(p1_form.get("matches", []), 7),
-                       "last_match_date": _last_match_date(p1_form.get("matches", [])),
+                       # 14.12.2026 10:27: odmor/opterećenje iz SVIH mečeva (i ekipnih)
+                       "matches_7d": _count_matches_last_n_days(_load_matches(p1_form), 7),
+                       "sets_7d": _count_sets_last_n_days(_load_matches(p1_form), 7),
+                       "last_match_date": _last_match_date(_load_matches(p1_form)),
                        "ranking": _rank_of(match["player1"], p1_info),  # 04.10.2026: lista prva
                        "news": _extract_player_news(match["player1"], injury_news),
                        "surface_summary": p1_surface_summary,
@@ -1012,9 +1023,10 @@ def main():
                        "elo_clay": p2_elo.get("elo_clay", 1500),
                        "elo_hard": p2_elo.get("elo_hard", 1500),
                        "elo_grass": p2_elo.get("elo_grass", 1500),
-                       "matches_7d": _count_matches_last_n_days(p2_form.get("matches", []), 7),
-                       "sets_7d": _count_sets_last_n_days(p2_form.get("matches", []), 7),
-                       "last_match_date": _last_match_date(p2_form.get("matches", [])),
+                       # 14.12.2026 10:27: odmor/opterećenje iz SVIH mečeva (i ekipnih)
+                       "matches_7d": _count_matches_last_n_days(_load_matches(p2_form), 7),
+                       "sets_7d": _count_sets_last_n_days(_load_matches(p2_form), 7),
+                       "last_match_date": _last_match_date(_load_matches(p2_form)),
                        "ranking": _rank_of(match["player2"], p2_info),  # 04.10.2026: lista prva
                        "news": _extract_player_news(match["player2"], injury_news),
                        "surface_summary": p2_surface_summary,
@@ -1323,14 +1335,15 @@ def main():
     is_analysis_only = ticket.get("status") == "analysis_only"
     if not DRY_RUN:
         try:
-            # Ako tiket za danas već postoji, obriši ga (sprječava duplikate)
+            # Ako tiket za danas već postoji, novi ga ZAMJENJUJE (sprječava dva važeća tiketa za isti dan).
             existing = db.get_ticket_by_date(format_date(today))
             if existing:
-                print(f"Tiket za {format_date(today)} već postoji (ID: {existing.get('id')}) — brišem stari.")
-                # P1 (13.12.2026 20:48): stari tiket se PRIJE brisanja sprema u `tickets_povijest`, da se
-                # zna što je bilo na listiću (možda je već uplaćen). Bez migracije: upozorenje, brisanje kao prije.
-                db.archive_ticket(existing, "ponovni dnevni run istog dana")
-                db.delete_ticket(str(existing.get("id", "")))
+                print(f"Tiket za {format_date(today)} već postoji (ID: {existing.get('id')}) — novi ga zamjenjuje.")
+                # P1 (13.12.2026 20:48): stari tiket se sprema u `tickets_povijest` (možda je već uplaćen).
+                # B1.7 (14.12.2026 10:30, neovisni QA): stari tiket se više NE BRIŠE — dobiva status
+                # `zamijenjen` i ostaje u bazi s nogama; listić i statistika ga preskaču. Dok migracija ne
+                # doda taj status, `supersede_ticket` radi kao prije (arhiva pa brisanje) uz upozorenje.
+                db.supersede_ticket(existing, "ponovni dnevni run istog dana")
 
             saved_ticket = db.save_ticket({
                 "ticket_date": format_date(today),
@@ -1465,6 +1478,17 @@ def _prefetch_players(matches: list, workers: int = 4) -> None:
         list(ex.map(_one, jobs.items()))
     print(f"  Paralelni dohvat po igracu: {len(jobs)} igraca za {_time.time() - t0:.0f} s "
           f"({workers} niti).")
+
+
+def _load_matches(form: dict) -> list:
+    """Mečevi za ODMOR i OPTEREĆENJE (14.12.2026 10:27, ispravak nakon neovisnog QA-a).
+
+    Od 13.12.2026 forma (`form["matches"]`) ne sadrži ekipna natjecanja (Davis Cup, United
+    Cup...). Umor ih ipak sadrži: igrač koji je prekjučer igrao Davis Cup nije odmoran. Zato
+    dani odmora, mečevi/setovi u 7 dana i zadnji meč idu iz `matches_all` (svi mečevi, kao
+    prije 13.12.). Stari oblik bez `matches_all` (testovi, keš) pada natrag na `matches`."""
+    form = form or {}
+    return form.get("matches_all", form.get("matches", [])) or []
 
 
 def _count_matches_last_n_days(matches: list, n: int) -> int:

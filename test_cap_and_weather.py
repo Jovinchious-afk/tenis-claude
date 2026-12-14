@@ -3533,6 +3533,27 @@ finally:
     _df57.get_past_matches_page = _orig57
 check("forma: Davis Cup meč se ne broji (ostaje samo Stockholm, poraz)",
       _f57["wins"] == 0 and _f57["losses"] == 1 and len(_f57["matches"]) == 1, str(_f57))
+# 14.12.2026 10:27 (neovisni QA): odmor i opterećenje MORAJU vidjeti ekipni meč — Davis Cup umara
+import agent.run_daily as _rd57
+check("matches_all zadržava Davis Cup meč (2 meča, prvi 20.11.)",
+      len(_f57.get("matches_all", [])) == 2 and _f57["matches_all"][0]["date"] == "2026-11-20")
+check("odmor/opterećenje: zadnji meč je Davis Cup 20.11., ne Stockholm 10.11.",
+      _rd57._last_match_date(_rd57._load_matches(_f57)) == "2026-11-20")
+check("_load_matches: stari oblik bez matches_all pada natrag na matches",
+      _rd57._load_matches({"matches": [{"date": "2026-01-01"}]}) == [{"date": "2026-01-01"}]
+      and _rd57._load_matches({}) == [] and _rd57._load_matches(None) == [])
+_rdsrc57 = open("agent/run_daily.py", encoding="utf-8").read()
+check("run_daily: dani odmora, 7 dana i zadnji meč idu iz _load_matches (oba igrača)",
+      '_rest_days(_last_match_date(_load_matches(p1_form))' in _rdsrc57
+      and '_rest_days(_last_match_date(_load_matches(p2_form))' in _rdsrc57
+      and '"sets_7d": _count_sets_last_n_days(_load_matches(p1_form), 7)' in _rdsrc57
+      and '"sets_7d": _count_sets_last_n_days(_load_matches(p2_form), 7)' in _rdsrc57
+      and '"last_match_date": _last_match_date(_load_matches(p2_form))' in _rdsrc57
+      and '_count_matches_in_window(_load_matches(p1_form), 3, 9, _md)' in _rdsrc57
+      and '_rest_days(_last_match_date(p1_form.get("matches"' not in _rdsrc57)
+_fasrc57 = open("agent/feedback_analyzer.py", encoding="utf-8").read()
+check("večernji rezultati traže meč među SVIM mečevima (matches_all)",
+      'form.get("matches_all", form.get("matches", []))' in _fasrc57)
 _tml57 = open("scripts/update_tml_form.py", encoding="utf-8").read()
 check("TML forma 12 mj. preskače razinu D (Davis Cup)", 'tourney_level") or "") == "D"' in _tml57)
 # 14.12.2026 09:32: ATP Finals je do danas tiho padao na "ATP 250" (zagadio K18b)
@@ -3599,8 +3620,73 @@ check("P1: noga tiketa nosi pick_source i model_pick",
       '"pick_source": "nos-autsajder" if pred.get("nos_autsajder") else "model"' in _tbs58
       and '"model_pick": pred.get("nos_model_pick") or pick' in _tbs58)
 _rd58 = open("agent/run_daily.py", encoding="utf-8").read()
-check("P1: ponovni run arhivira stari tiket PRIJE brisanja",
-      0 < _rd58.find("db.archive_ticket(existing") < _rd58.find('db.delete_ticket(str(existing.get("id", "")))'))
+# B1.7 (14.12.2026 10:34, neovisni QA): ponovni run stari tiket više NE BRIŠE nego ga označi "zamijenjen"
+check("B1.7: ponovni run zove supersede_ticket, a delete_ticket nigdje u dnevnom runu",
+      'db.supersede_ticket(existing, "ponovni dnevni run istog dana")' in _rd58 and "delete_ticket(" not in _rd58)
+_o58 = (_db58._update, _db58._insert, _db58._rest, _db58._select)
+_log58 = []
+
+
+def _fake_rest58(method, table, params=None, body=None, prefer=None):
+    _log58.append((method, table))
+    return []
+
+
+_tk58 = {"id": "T1", "ticket_date": "2026-12-14", "status": "pending", "ticket_matches": [{"pick": "A"}]}
+try:
+    _db58._update = lambda t, d, f: [{"id": "T1", "status": "zamijenjen"}]
+    _db58._insert = lambda t, rows: (_log58.append(("POST", t)) or [{"ok": 1}])
+    _db58._rest = _fake_rest58
+    _r1_58 = _db58.supersede_ticket(_tk58, "test")
+    _del1_58 = [x for x in _log58 if x[0] == "DELETE"]
+    _arh1_58 = ("POST", "tickets_povijest") in _log58
+    _log58.clear()
+    _db58._update = lambda t, d, f: []          # baza odbija status (migracija još nije pokrenuta)
+    _r2_58 = _db58.supersede_ticket(_tk58, "test")
+    _del2_58 = [x for x in _log58 if x[0] == "DELETE"]
+    _sel58 = []
+
+    def _fake_sel58(table, select="*", filters=None, order=None, limit=None):
+        _sel58.append((table, dict(filters or {}), order))
+        if table == "tickets" and (filters or {}).get("status") == "eq.zamijenjen":
+            return [{"id": "Z"}]
+        if table == "ticket_matches" and (filters or {}).get("result") == "eq.lost":
+            return [{"ticket_id": "A", "pick": "x"}, {"ticket_id": "Z", "pick": "y"}]
+        if table == "tickets":
+            return [{"id": "T9", "ticket_date": "2026-12-14", "status": "pending"}]
+        return []
+    _db58._select = _fake_sel58
+    _db58.get_tickets(limit=5)
+    _db58.get_tickets(limit=5, status="pending")
+    _db58.get_ticket_by_date("2026-12-14")
+    _lost58 = _db58.get_lost_matches_needing_analysis()
+finally:
+    _db58._update, _db58._insert, _db58._rest, _db58._select = _o58
+check("B1.7: uz migraciju stari tiket dobiva 'zamijenjen', NIŠTA se ne briše, kopija ide u povijest",
+      _r1_58 == "zamijenjen" and not _del1_58 and _arh1_58, f"{_r1_58} {_del1_58} {_arh1_58}")
+check("B1.7: bez migracije (baza odbija status) radi kao prije: arhiva pa brisanje",
+      _r2_58 in ("arhiviran i obrisan", "obrisan") and ("DELETE", "tickets") in _del2_58, f"{_r2_58} {_del2_58}")
+_tsel58 = [x for x in _sel58 if x[0] == "tickets"]
+check("B1.7: get_tickets po zadanom preskače zamijenjene; izričiti status ostaje kakav jest",
+      _tsel58[0][1].get("status") == "neq.zamijenjen" and _tsel58[1][1].get("status") == "eq.pending", str(_tsel58[:2]))
+check("B1.7: get_ticket_by_date daje VAŽEĆI tiket (bez zamijenjenih, najnoviji)",
+      _tsel58[2][1].get("status") == "neq.zamijenjen" and _tsel58[2][2] == "created_at.desc", str(_tsel58[2]))
+check("B1.7: izgubljene noge zamijenjenog tiketa ne dobivaju plaćenu analizu gubitka",
+      [l["ticket_id"] for l in _lost58] == ["A"], str(_lost58))
+_sch58 = open("database/schema.sql", encoding="utf-8").read()
+check("B1.7: migracija dodaje status 'zamijenjen' (CHECK se zamjenjuje)",
+      "'analysis_only', 'zamijenjen'" in _sch58 and "DROP CONSTRAINT %I" in _sch58)
+check("Listić i arhiva: službeni popis pickova nosi oznaku nos-autsajdera",
+      '_tag += "  ·  🐽 NOS-AUTSAJDER (protiv modela)"' in open("pages/1_Dnevni_Listic.py", encoding="utf-8").read()
+      and 'if e.get("nos_autsajder") else ""' in open("pages/2_Arhiva.py", encoding="utf-8").read())
+import agent.player_context as _pc58
+_sr58 = _pc58.season_record(
+    [{"date": "2026-01-05", "p1": "1", "p2": "2", "w": "1", "rank": 2, "rid": 4, "team": True},   # United Cup
+     {"date": "2026-01-03", "p1": "1", "p2": "4", "w": "1", "rank": 5, "rid": 4, "team": False},  # Davis Cup
+     {"date": "2026-01-08", "p1": "1", "p2": "3", "w": "3", "rank": 2, "rid": 4, "team": False}], # Brisbane
+    "1", "2026-01-20")
+check("Sezona: United Cup (rankId 2) i Davis Cup ne ulaze ni u ATP ni u ukupni W-L",
+      (_sr58["tour_w"], _sr58["tour_l"], _sr58["all_w"], _sr58["all_l"]) == (0, 1, 0, 1), str(_sr58))
 _ls58 = open("pages/1_Dnevni_Listic.py", encoding="utf-8").read()
 check("P1: gumb 'Delete ticket' arhivira prije brisanja",
       _ls58.find("db.archive_ticket(ticket") < _ls58.find('db.delete_ticket(str(ticket.get("id", "")))'))

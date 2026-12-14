@@ -50,6 +50,11 @@ def main(dry_run: bool, since: str = None, include_no_stats: bool = False,
          backup: str = None) -> None:
     rows = db._select("ticket_matches", select="*", limit=1000)
     lost = [r for r in rows if r.get("result") == "lost"]
+    # 14.12.2026 10:35 (B1.7): noge ZAMIJENJENIH tiketa (ponovni run istog dana) se preskaču — isti meč je
+    # i na novom tiketu, a regeneracija je plaćeni poziv.
+    _zam = {str(t.get("id")) for t in db._select("tickets", select="id",
+                                                 filters={"status": f"eq.{db.SUPERSEDED_STATUS}"})}
+    lost = [r for r in lost if str(r.get("ticket_id")) not in _zam]
     if since:
         lost = [r for r in lost if str(r.get("match_date") or "") >= since]
     print(f"Izgubljenih pickova ukupno: {len(lost)}" + (f" (od {since})" if since else ""))

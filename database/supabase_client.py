@@ -112,10 +112,20 @@ def update_ticket_status(ticket_id: str, status: str, actual_win: float = None) 
     _update("tickets", data, {"id": f"eq.{ticket_id}"})
 
 
+# B1.7 (14.12.2026 10:30, neovisni QA zimske revizije): ponovni dnevni run istog dana više NE BRIŠE stari
+# tiket — stari dobiva status `zamijenjen` i ostaje u bazi s nogama (Design Doc P1, stavka 6). Takav tiket
+# ne ulazi ni u listić ni u statistiku: `get_tickets` i `get_ticket_by_date` ga po zadanom preskaču.
+SUPERSEDED_STATUS = "zamijenjen"
+
+
 def get_tickets(limit: int = 50, status: str = None) -> list:
+    """Tiketi od najnovijeg. Bez `status`: svi OSIM zamijenjenih (14.12.2026 10:30). Zamijenjeni se
+    dohvaćaju izričito: `get_tickets(status="zamijenjen")`."""
     filters = {}
     if status:
         filters["status"] = f"eq.{status}"
+    else:
+        filters["status"] = f"neq.{SUPERSEDED_STATUS}"
     tickets = _select("tickets", select="*", filters=filters, order="ticket_date.desc", limit=limit)
     for t in tickets:
         matches = _select("ticket_matches", filters={"ticket_id": f"eq.{t['id']}"})
@@ -124,7 +134,11 @@ def get_tickets(limit: int = 50, status: str = None) -> list:
 
 
 def get_ticket_by_date(date_str: str) -> Optional[dict]:
-    results = _select("tickets", filters={"ticket_date": f"eq.{date_str}"}, limit=1)
+    """VAŽEĆI tiket za dan: zamijenjeni se preskaču, a od više važećih uzima se najnoviji
+    (14.12.2026 10:30; prije: prvi koji baza vrati, bez reda)."""
+    results = _select("tickets", filters={"ticket_date": f"eq.{date_str}",
+                                          "status": f"neq.{SUPERSEDED_STATUS}"},
+                      order="created_at.desc", limit=1)
     if not results:
         return None
     t = results[0]
@@ -156,13 +170,38 @@ def archive_ticket(ticket: dict, reason: str) -> bool:
             return True
     except Exception as e:  # noqa: BLE001 — arhiva nikad ne ruši run
         print(f"  Arhiva tiketa: greška ({str(e)[:80]})")
-    print("  !!! Tiket NIJE arhiviran (tablica tickets_povijest ne postoji? Pokreni migraciju 13.12.2026 "
-          "iz database/schema.sql) — brišem kao prije.")
+    print("  !!! Tiket NIJE arhiviran u tickets_povijest (tablica ne postoji? Pokreni migraciju 13.12.2026 "
+          "iz database/schema.sql).")
     return False
 
 
+def supersede_ticket(ticket: dict, reason: str) -> str:
+    """Ponovni run istog dana (B1.7, 14.12.2026 10:30): stari tiket se NE briše nego dobiva status
+    `zamijenjen` — noge ostaju povezane s njim, večernji rezultati ih i dalje rješavaju, a kopija s
+    razlogom i vremenom ide i u `tickets_povijest`.
+
+    Dok migracija (blok 13.12.2026 u database/schema.sql, točka 4) ne doda status u CHECK, baza odbija
+    `zamijenjen` — tada se radi kao do sada: arhiva pa brisanje, uz glasno upozorenje.
+    Vraća: "zamijenjen" | "arhiviran i obrisan" | "obrisan" | "" (nema tiketa)."""
+    tid = str((ticket or {}).get("id") or "")
+    if not tid:
+        return ""
+    rows = _update("tickets", {"status": SUPERSEDED_STATUS}, {"id": f"eq.{tid}"})
+    if any(str((r or {}).get("status")) == SUPERSEDED_STATUS for r in rows or []):
+        archive_ticket(ticket, reason)  # kopija sa starim statusom, razlogom i vremenom; neuspjeh ne smeta
+        print(f"  Stari tiket {ticket.get('ticket_date')} (ID {tid}) NIJE obrisan: status 'zamijenjen', "
+              f"noge sačuvane ({reason}).")
+        return SUPERSEDED_STATUS
+    print("  !!! Baza ne prihvaća status 'zamijenjen' (migracija iz database/schema.sql, blok 13.12.2026, "
+          "još nije pokrenuta?) — stari tiket arhiviram i brišem KAO PRIJE.")
+    archived = archive_ticket(ticket, reason)
+    delete_ticket(tid)
+    return "arhiviran i obrisan" if archived else "obrisan"
+
+
 def delete_ticket(ticket_id: str) -> bool:
-    """Briše tiket i sve njegove mečeve iz baze. Prije toga pozovi `archive_ticket` (od 13.12.2026)."""
+    """Briše tiket i sve njegove mečeve iz baze. Prije toga pozovi `archive_ticket` (od 13.12.2026 20:48).
+    Dnevni run ga od 14.12.2026 10:30 ne zove izravno nego preko `supersede_ticket` (samo kao rezervu)."""
     try:
         _rest("DELETE", "ticket_matches", params={"ticket_id": f"eq.{ticket_id}"})
         _rest("DELETE", "tickets", params={"id": f"eq.{ticket_id}"})
@@ -282,10 +321,18 @@ def get_pending_matches() -> list:
 
 
 def get_lost_matches_needing_analysis() -> list:
-    return _select("ticket_matches", filters={
+    """Izgubljene noge bez analize gubitka. Noge ZAMIJENJENIH tiketa (ponovni run istog dana) se
+    preskaču (14.12.2026 10:30): isti meč je gotovo uvijek i na novom tiketu, a analiza je plaćeni
+    poziv — bez ovoga bi se isti gubitak analizirao dvaput."""
+    legs = _select("ticket_matches", filters={
         "result": "eq.lost",
         "analysis_done": "eq.false"
     })
+    if not legs:
+        return legs
+    zam = {str(t.get("id")) for t in _select("tickets", select="id",
+                                             filters={"status": f"eq.{SUPERSEDED_STATUS}"})}
+    return [l for l in legs if str(l.get("ticket_id")) not in zam]
 
 
 def reset_loss_analyses() -> int:

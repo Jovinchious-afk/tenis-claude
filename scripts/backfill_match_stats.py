@@ -51,7 +51,9 @@ _tid_cache: dict = {}
 def _form(pid: str) -> list:
     if pid not in _form_cache:
         try:
-            _form_cache[pid] = get_recent_form(pid, n=60).get("matches", []) or []
+            # 14.12.2026 10:27: traži se određeni meč -> svi mečevi (i ekipni), ne samo forma
+            _fr = get_recent_form(pid, n=60)
+            _form_cache[pid] = _fr.get("matches_all", _fr.get("matches", [])) or []
         except Exception:
             _form_cache[pid] = []
     return _form_cache[pid]

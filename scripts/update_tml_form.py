@@ -27,7 +27,7 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from utils.helpers import TEAM_EVENT_KEYWORDS  # noqa: E402  (13.12.2026: ekipna natjecanja van)
+from utils.helpers import TEAM_EVENT_KEYWORDS  # noqa: E402  (P3, 13.12.2026 20:43: ekipna natjecanja van)
 TML_DIR = os.path.join(ROOT, ".cache", "tml")
 TIJEK_DIR = os.path.join(ROOT, ".cache", "tml_tijek")
 OUT = os.path.join(ROOT, "config", "tml_forma_12m.json")

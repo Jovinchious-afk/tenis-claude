@@ -148,8 +148,11 @@ st.title("🎾 Daily Ticket")
 
 
 def _status_badge(status: str) -> str:
-    colors = {"won": "#22c55e", "lost": "#ef4444", "pending": "#f59e0b", "void": "#9ca3af", "analysis_only": "#6366f1"}
-    labels = {"won": "✅ WON", "lost": "❌ LOST", "pending": "⏳ PENDING", "void": "⚪ VOID", "analysis_only": "📊 ANALYSIS ONLY"}
+    # "zamijenjen" (14.12.2026 10:32): stari tiket nakon ponovnog runa istog dana; listić ga inače ne prikazuje
+    colors = {"won": "#22c55e", "lost": "#ef4444", "pending": "#f59e0b", "void": "#9ca3af", "analysis_only": "#6366f1",
+              "zamijenjen": "#6b7280"}
+    labels = {"won": "✅ WON", "lost": "❌ LOST", "pending": "⏳ PENDING", "void": "⚪ VOID", "analysis_only": "📊 ANALYSIS ONLY",
+              "zamijenjen": "🔁 ZAMIJENJEN"}
     c = colors.get(status, "#9ca3af")
     l = labels.get(status, status.upper())
     return f'<span style="background:{c};color:white;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:bold;">{l}</span>'
@@ -232,6 +235,9 @@ if ticket.get("ticket_summary"):
             _lines = []
             for _e in _ledger:
                 _tag = "  ·  ⚠️ NO SELECTION" if _e["no_selection"] else ""
+                # 14.12.2026 10:32 (neovisni QA): i službeni popis mora reći da je noga nosova, ne modelova
+                if _e.get("nos_autsajder"):
+                    _tag += "  ·  🐽 NOS-AUTSAJDER (protiv modela)"
                 _lines.append(
                     f"{_e['n']}. **{_e['pick']}** — {_e['player1']} vs {_e['player2']} "
                     f"· {_e['odds']:.2f} · {_e['confidence']:.0f}%{_tag}"

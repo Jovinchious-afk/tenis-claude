@@ -67,7 +67,9 @@ def _build_season_winner_lookup(rows: list, pair_to_tid: dict) -> dict:
                     continue
                 tried += 1
                 opp_surname = opp.split()[-1] if opp.split() else ""
-                for fm in get_recent_form(pid, n=25).get("matches", []):
+                # 14.12.2026 10:27: traži se ODREĐENI meč -> svi mečevi (i ekipni), ne samo forma
+                _fr = get_recent_form(pid, n=25)
+                for fm in _fr.get("matches_all", _fr.get("matches", [])):
                     fd = fm.get("date") or ""
                     fopp = (fm.get("opponent") or "").lower()
                     if not (fm.get("tournament_id") and fd and opp_surname
@@ -1581,7 +1583,8 @@ def _check_result_via_form(pm: dict, player1_id: str) -> tuple:
         md = None
     try:
         form = get_recent_form(player1_id, 10)
-        for m in form.get("matches", []):
+        # 14.12.2026 10:27: rezultat se traži među SVIM mečevima (i ekipnim), kao prije 13.12.
+        for m in form.get("matches_all", form.get("matches", [])):
             if not m.get("finished"):
                 continue  # live/neodigran meč — nije rezultat
             if not _names_match(m.get("opponent", ""), p2_name):

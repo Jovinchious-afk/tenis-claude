@@ -32,7 +32,7 @@ import json
 import os
 import time
 
-from utils.helpers import safe_int
+from utils.helpers import safe_int, TEAM_EVENT_KEYWORDS
 
 MIN_DAYS_BEFORE = 3
 SAME_PAIR_WINDOW = 5
@@ -45,6 +45,10 @@ VS_HAND_WINDOW_DAYS = 730          # dvije sezone: dovoljno meceva protiv ljevak
 # 13.12.2026 20:43 (korisnikova odluka, revizija 13.12.): ekipna natjecanja (5 = Davis Cup / United Cup)
 # više se NE broje. Namjerno odstupa od službenog ATP W-L, koji Davis Cup broji.
 TOUR_RANK_IDS = {2, 3, 4, 7, 9}
+# 14.12.2026 10:33 (neovisni QA): United Cup API vodi kao rankId 2 (kao ATP 250), pa ga gornji skup NE
+# hvata. Ekipni meč se zato prepoznaje i po imenu turnira (`team` iz `history`, TEAM_EVENT_KEYWORDS) i
+# ne broji se ni u ATP ni u ukupni W-L sezone.
+TEAM_RANK_ID = 5
 # `roundId` 1-3 su kvalifikacije, glavni zdrijeb pocinje na 4 (provjereno na US Openu,
 # Challengerima i `tournament-record`, koji Zverevu za US Open 2014 daje "Q2" s id 2).
 # Provjera cijelog filtra: Zverev 2026 = 55-13, tocno kao sluzbeni `perf-breakdown`.
@@ -119,6 +123,8 @@ def season_record(matches: list, pid: str, as_of, opponent_id: str = "") -> dict
             continue
         if safe_int(m.get("rid")) < MAIN_DRAW_MIN_ROUND_ID:
             continue
+        if m.get("team") or safe_int(m.get("rank")) == TEAM_RANK_ID:
+            continue  # 14.12.2026 10:33: ekipna natjecanja van (i United Cup, rankId 2)
         won = _won(m, pid)
         aw += won
         al += not won
@@ -256,7 +262,9 @@ def past_matches(pid, df, days_back: int = VS_HAND_WINDOW_DAYS + 30, max_pages: 
             out.append({"date": str(g.get("date", ""))[:10],
                         "p1": str(g.get("player1Id")), "p2": str(g.get("player2Id")),
                         "w": str(g.get("match_winner") or ""), "rank": t.get("rankId"),
-                        "rid": g.get("roundId")})
+                        "rid": g.get("roundId"),
+                        # 14.12.2026 10:33: ekipni meč po imenu (United Cup ima rankId 2)
+                        "team": any(k in str(t.get("name") or "").lower() for k in TEAM_EVENT_KEYWORDS)})
         if not games or not has_next or str(games[-1].get("date", ""))[:10] < cutoff:
             break
     _history_cache[pid] = out

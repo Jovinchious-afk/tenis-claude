@@ -157,6 +157,25 @@ st.dataframe(
     height=500,
 )
 
+# ZAMIJENJENI TIKETI (14.12.2026 10:32, B1.7 neovisnog QA-a): ponovni dnevni run istog dana stari tiket
+# više ne briše nego mu da status "zamijenjen". Ovdje se samo prikazuju — ne ulaze ni u jedan broj gore.
+try:
+    _zam = db.get_tickets(limit=50, status=db.SUPERSEDED_STATUS)
+except Exception:  # noqa: BLE001 — prikaz nikad ne ruši stranicu
+    _zam = []
+if _zam:
+    with st.expander(f"🔁 Zamijenjeni tiketi ({len(_zam)}) — ponovni run istog dana; NE ulaze u statistiku",
+                     expanded=False):
+        st.caption("Ako si uplatio raniji tiket istog dana, ovdje je njegov sadržaj (noge se i dalje rješavaju).")
+        st.dataframe(pd.DataFrame([{
+            "Date": z.get("ticket_date", ""),
+            "Created": str(z.get("created_at") or "")[:16].replace("T", " "),
+            "Picks": len(z.get("ticket_matches") or []),
+            "Combined odds": f"{(z.get('total_odds') or 0):.2f}",
+            "Selections": ", ".join(f"{m.get('pick', '')} ({m.get('result', 'pending')})"
+                                    for m in z.get("ticket_matches") or []),
+        } for z in _zam]), use_container_width=True, hide_index=True)
+
 st.markdown("---")
 
 # Detalji odabranog tiketa
@@ -193,6 +212,8 @@ if selected:
                     f"{e['n']}. **{e['pick']}** — {e['player1']} vs {e['player2']} "
                     f"· {e['odds']:.2f} · {e['confidence']:.0f}%"
                     + ("  ·  ⚠️ NO SELECTION" if e["no_selection"] else "")
+                    # 14.12.2026 10:32 (neovisni QA): oznaka nosove noge i u službenom popisu
+                    + ("  ·  🐽 NOS-AUTSAJDER (protiv modela)" if e.get("nos_autsajder") else "")
                     for e in _led))
                 st.markdown("")
             st.markdown(selected["ticket_summary"])

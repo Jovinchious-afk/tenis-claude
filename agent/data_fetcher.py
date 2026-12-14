@@ -341,24 +341,24 @@ def get_recent_form(player_id: str, n: int = 10) -> dict:
     """
     Endpoint: GET /atp/player/past-matches/{player_id}
     Zadnjih N mečeva igrača.
+
+    Vraća dvije liste (14.12.2026 10:27, ispravak nakon neovisnog QA-a):
+      "matches"     — FORMA: prvih N mečeva BEZ ekipnih natjecanja (Davis Cup, United Cup...).
+                      Iz nje se računaju omjer, trend, kvaliteta forme, put na turniru.
+      "matches_all" — prvih N BILO KOJIH mečeva, ekipni uključeni (kao prije 13.12.2026).
+                      Iz nje se računaju ODMOR i OPTEREĆENJE (dani odmora, mečevi i setovi u 7
+                      dana, zadnji meč) — Davis Cup umara jednako kao turnir — i iz nje se
+                      TRAŽI određeni meč (večernji rezultati, backfill statistike).
     """
     if not player_id:
-        return {"wins": 0, "losses": 0, "matches": []}
+        return {"wins": 0, "losses": 0, "matches": [], "matches_all": []}
     games, _ = get_past_matches_page(player_id, 1)
     if not games:
-        return {"wins": 0, "losses": 0, "matches": []}
+        return {"wins": 0, "losses": 0, "matches": [], "matches_all": []}
 
-    wins, losses, result_matches = 0, 0, []
     pid_str = str(player_id)
-    # 13.12.2026 20:43 (korisnikova odluka, revizija 13.12.): ekipna natjecanja (Davis Cup, United Cup...,
-    # `tournament.rankId` 5 ili ime iz TEAM_EVENT_KEYWORDS) NE ulaze u formu. Uzima se prvih N mečeva
-    # BEZ njih (prije: prvih N bilo kojih).
-    def _team(g):
-        t = g.get("tournament") or {}
-        return (str(t.get("rankId")) == "5"
-                or any(k in str(t.get("name") or "").lower() for k in TEAM_EVENT_KEYWORDS))
-    games = [g for g in games if not _team(g)]
-    for g in games[:n]:
+
+    def _parse(g):
         p1     = g.get("player1") or {}
         p2     = g.get("player2") or {}
         p1_id  = str(g.get("player1Id", p1.get("id", "")))
@@ -367,10 +367,6 @@ def get_recent_form(player_id: str, n: int = 10) -> dict:
         is_p1  = p1_id == pid_str
         won    = (is_p1 and winner_id == p1_id) or (not is_p1 and winner_id == p2_id)
         opp    = p2.get("name", "") if is_p1 else p1.get("name", "")
-        if won:
-            wins += 1
-        else:
-            losses += 1
         tid = str(g.get("tournamentId", ""))
 
         # Extract sets played — use direct field or count from score string
@@ -383,7 +379,7 @@ def get_recent_form(player_id: str, n: int = 10) -> dict:
         if not sets_played:
             sets_played = 0
 
-        result_matches.append({
+        return {
             "date":       str(g.get("date", ""))[:10],
             "won":        won,
             "finished":   bool(winner_id),   # False = live/neodigran (nema pobjednika)
@@ -392,8 +388,21 @@ def get_recent_form(player_id: str, n: int = 10) -> dict:
             "surface":    "",
             "sets_played": sets_played,
             "score":      str(g.get("score") or g.get("result") or ""),
-        })
-    return {"wins": wins, "losses": losses, "matches": result_matches}
+        }
+
+    # 13.12.2026 20:43 (korisnikova odluka, revizija 13.12.): ekipna natjecanja (Davis Cup, United Cup...,
+    # `tournament.rankId` 5 ili ime iz TEAM_EVENT_KEYWORDS) NE ulaze u formu. Uzima se prvih N mečeva
+    # BEZ njih (prije: prvih N bilo kojih).
+    def _team(g):
+        t = g.get("tournament") or {}
+        return (str(t.get("rankId")) == "5"
+                or any(k in str(t.get("name") or "").lower() for k in TEAM_EVENT_KEYWORDS))
+
+    result_matches = [_parse(g) for g in [g for g in games if not _team(g)][:n]]
+    all_matches = [_parse(g) for g in games[:n]]
+    wins = sum(1 for m in result_matches if m["won"])
+    losses = len(result_matches) - wins
+    return {"wins": wins, "losses": losses, "matches": result_matches, "matches_all": all_matches}
 
 
 def get_h2h(player1_id: str, player2_id: str) -> dict:

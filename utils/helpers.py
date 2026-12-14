@@ -176,7 +176,7 @@ def is_no_selection(match: dict) -> bool:
 
 
 def is_nos_autsajder(match: dict) -> bool:
-    """Noga koju je nos igrao PROTIV modelova picka (od 09.11.2026). Novi zapisi: `pick_source`;
+    """P1 (13.12.2026 20:48). Noga koju je nos igrao PROTIV modelova picka (od 09.11.2026). Novi zapisi: `pick_source`;
     stari (prije migracije 13.12.2026): tekst "NOS-AUTSAJDER" u `risk_notes`."""
     if not match:
         return False
@@ -186,7 +186,8 @@ def is_nos_autsajder(match: dict) -> bool:
 
 
 def nos_autsajder_model_pick(match: dict) -> str:
-    """Modelov pick za nogu nos-autsajdera: `model_pick` ili iz `risk_notes` ("model je birao X uz Y%")."""
+    """P1 (13.12.2026 20:48). Modelov pick za nogu nos-autsajdera: `model_pick` ili iz `risk_notes`
+    ("model je birao X uz Y%")."""
     import re as _re
     mp = str(match.get("model_pick") or "")
     if mp and mp != str(match.get("pick") or ""):
